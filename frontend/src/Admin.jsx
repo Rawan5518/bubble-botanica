@@ -3,6 +3,8 @@ import "./Admin.css";
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000";
 
 const money = (n) => "$" + Number(n).toFixed(2);
+const thumbSrc = (u) => (u && u.startsWith("/api/images/") ? `${API_URL}${u}?s=t` : u);
+const fullSrc = (u) => (u && u.startsWith("/api/images/") ? `${API_URL}${u}` : u);
 const saveTokens = (d) => {
   localStorage.setItem("bb_token", d.token);
   localStorage.setItem("bb_refresh", d.refresh_token);
@@ -17,15 +19,15 @@ async function api(path, opts = {}, retry = true) {
   const headers = { ...(opts.headers || {}) };
   const token = localStorage.getItem("bb_token");
   if (token) headers.Authorization = "Bearer " + token;
-const res = await fetch(`${API_URL}/api/admin${path}`, { ...opts, headers });
+  const res = await fetch(`${API_URL}/api/admin${path}`, { ...opts, headers });
   if (res.status === 401 && retry && path !== "/login") {
     const rt = localStorage.getItem("bb_refresh");
     if (rt) {
       const r = await fetch(`${API_URL}/api/admin/refresh`, {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ refresh_token: rt }),
-});
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token: rt }),
+      });
       if (r.ok) {
         saveTokens(await r.json());
         return api(path, opts, false);
@@ -101,7 +103,7 @@ const blank = { name: "", description: "", price: "", sale_price: "", in_stock: 
 
 function Products() {
   const [list, setList] = useState([]);
-  const [form, setForm] = useState(null); // null = closed
+  const [form, setForm] = useState(null);
   const [file, setFile] = useState(null);
   const [extraFiles, setExtraFiles] = useState([]);
   const [msg, setMsg] = useState("");
@@ -110,12 +112,12 @@ function Products() {
   const load = () => api("/products").then(setList).catch((e) => setMsg(e.message));
   useEffect(() => { load(); }, []);
 
- function open(p) {
-  setFile(null);
-  setExtraFiles([]);
-  setMsg("");
-  setForm(p ? { ...p, sale_price: p.sale_price ?? "", description: p.description ?? "", extra_images: p.extra_images || [] } : { ...blank });
-}
+  function open(p) {
+    setFile(null);
+    setExtraFiles([]);
+    setMsg("");
+    setForm(p ? { ...p, sale_price: p.sale_price ?? "", description: p.description ?? "", extra_images: p.extra_images || [] } : { ...blank });
+  }
 
   async function save(e) {
     e.preventDefault();
@@ -128,7 +130,7 @@ function Products() {
       fd.append("is_visible", String(form.is_visible));
       if (file) fd.append("image", file);
       fd.append("keep_extra", JSON.stringify(form.extra_images || []));
-extraFiles.forEach((f) => fd.append("extra", f));
+      extraFiles.forEach((f) => fd.append("extra", f));
       await api(form.id ? "/products/" + form.id : "/products", { method: form.id ? "PUT" : "POST", body: fd });
       setForm(null);
       load();
@@ -156,7 +158,7 @@ extraFiles.forEach((f) => fd.append("extra", f));
       {msg && !form && <p className="err">{msg}</p>}
       {list.map((p) => (
         <div className="row" key={p.id}>
-          <img src={p.image_url} alt="" />
+          <img src={thumbSrc(p.image_url)} alt="" />
           <div className="grow">
             <b>{p.name}</b>
             <div>
@@ -173,34 +175,36 @@ extraFiles.forEach((f) => fd.append("extra", f));
         <div className="ov" onClick={() => setForm(null)}>
           <form className="panel" onClick={(e) => e.stopPropagation()} onSubmit={save}>
             <h3>{form.id ? "Edit product" : "New product"}</h3>
-            {(file || form.image_url) && <img className="prev" src={file ? URL.createObjectURL(file) : form.image_url} alt="" />}
+            {(file || form.image_url) && (
+              <img className="prev" src={file ? URL.createObjectURL(file) : fullSrc(form.image_url)} alt="" />
+            )}
             <label>Photo {form.id ? "(leave empty to keep the current one)" : "*"}</label>
             <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setFile(e.target.files[0] || null)} />
             <label>More photos (optional, up to 4)</label>
-<div className="thumbs">
-  {(form.extra_images || []).map((u) => (
-    <div className="thumb" key={u}>
-      <img src={u} alt="" />
-      <button type="button" onClick={() => set("extra_images", form.extra_images.filter((x) => x !== u))}>×</button>
-    </div>
-  ))}
-  {extraFiles.map((f, i) => (
-    <div className="thumb" key={i}>
-      <img src={URL.createObjectURL(f)} alt="" />
-      <button type="button" onClick={() => setExtraFiles(extraFiles.filter((_, k) => k !== i))}>×</button>
-    </div>
-  ))}
-</div>
-<input
-  type="file"
-  accept="image/jpeg,image/png,image/webp"
-  multiple
-  onChange={(e) => {
-    const added = Array.from(e.target.files);
-    setExtraFiles([...extraFiles, ...added].slice(0, 4 - (form.extra_images || []).length));
-    e.target.value = "";
-  }}
-/>
+            <div className="thumbs">
+              {(form.extra_images || []).map((u) => (
+                <div className="thumb" key={u}>
+                  <img src={thumbSrc(u)} alt="" />
+                  <button type="button" onClick={() => set("extra_images", form.extra_images.filter((x) => x !== u))}>×</button>
+                </div>
+              ))}
+              {extraFiles.map((f, i) => (
+                <div className="thumb" key={i}>
+                  <img src={URL.createObjectURL(f)} alt="" />
+                  <button type="button" onClick={() => setExtraFiles(extraFiles.filter((_, k) => k !== i))}>×</button>
+                </div>
+              ))}
+            </div>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              onChange={(e) => {
+                const added = Array.from(e.target.files);
+                setExtraFiles([...extraFiles, ...added].slice(0, 4 - (form.extra_images || []).length));
+                e.target.value = "";
+              }}
+            />
             <label>Name *</label>
             <input value={form.name} onChange={(e) => set("name", e.target.value)} required />
             <label>Price ($) *</label>
@@ -209,8 +213,8 @@ extraFiles.forEach((f) => fd.append("extra", f));
             <input type="number" step="0.01" min="0" value={form.sale_price} onChange={(e) => set("sale_price", e.target.value)} />
             <label>Description (optional)</label>
             <textarea value={form.description} onChange={(e) => set("description", e.target.value)} />
-<label className="chk"><span>In stock</span><input type="checkbox" checked={form.in_stock} onChange={(e) => set("in_stock", e.target.checked)} /></label>
-<label className="chk"><span>Show in store</span><input type="checkbox" checked={form.is_visible} onChange={(e) => set("is_visible", e.target.checked)} /></label>
+            <label className="chk"><span>In stock</span><input type="checkbox" checked={form.in_stock} onChange={(e) => set("in_stock", e.target.checked)} /></label>
+            <label className="chk"><span>Show in store</span><input type="checkbox" checked={form.is_visible} onChange={(e) => set("is_visible", e.target.checked)} /></label>
             {msg && <p className="err">{msg}</p>}
             <button className="pri" disabled={busy}>{busy ? "Saving…" : "Save"}</button>
             <button type="button" onClick={() => setForm(null)}>Cancel</button>
@@ -284,7 +288,7 @@ function Settings() {
       <input value={s.whatsapp_number} onChange={(e) => setS({ ...s, whatsapp_number: e.target.value })} />
       <label>Sale banner text (shown at the top of the store)</label>
       <input value={s.sale_banner_text ?? ""} onChange={(e) => setS({ ...s, sale_banner_text: e.target.value })} placeholder="e.g. November Sale – $7 on everything" />
-<label className="chk"><span>Show the banner</span><input type="checkbox" checked={!!s.sale_banner_active} onChange={(e) => setS({ ...s, sale_banner_active: e.target.checked })} /></label>
+      <label className="chk"><span>Show the banner</span><input type="checkbox" checked={!!s.sale_banner_active} onChange={(e) => setS({ ...s, sale_banner_active: e.target.checked })} /></label>
       {msg && <p className={msg.startsWith("Saved") ? "ok" : "err"}>{msg}</p>}
       <button className="pri">Save settings</button>
     </form>
