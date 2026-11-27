@@ -4,7 +4,7 @@ const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000";
 
 const money = (n) => "$" + Number(n).toFixed(2);
 const unit = (p) => Number(p.sale_price ?? p.price);
-const thumb = (u) => (u && u.startsWith("/api/images/") ? u + "?s=t" : u);
+const thumb = (u) => (u && u.startsWith("/api/images/") ? `${API_URL}${u}?s=t` : u);
 const emptyForm = { name: "", phone: "", address: "", notes: "" };
 
 export default function App() {
@@ -202,7 +202,7 @@ const photos = selected ? [selected.image_url, ...(selected.extra_images || [])]
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <button className="close" onClick={() => setSelected(null)}>×</button>
           <div className={"imgwrap" + (selected.in_stock ? "" : " soldout")}>
-  <img src={photos[photoIdx]} alt={selected.name} />
+<img src={photos[photoIdx]?.startsWith("/api/images/") ? `${API_URL}${photos[photoIdx]}` : photos[photoIdx]} alt={selected.name} />
   {!selected.in_stock && <span className="badge">Sold out</span>}
 </div>
 {photos.length > 1 && (
