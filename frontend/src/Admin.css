@@ -1,0 +1,32 @@
+.adm{max-width:720px;margin:0 auto;padding:16px;font-family:Arial,sans-serif;color:#2b2a26}
+.adm.login{max-width:360px;margin-top:12vh;display:flex;flex-direction:column;gap:12px}
+.adm h2,.adm h3{font-family:Georgia,serif;color:#1f4a3d;margin:0}
+.admbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.adm button,.adm select{font:inherit;padding:9px 14px;border:1px solid #d9d0be;background:#fff;border-radius:8px;cursor:pointer}
+.adm .pri{background:#e8793a;color:#fff;border:0;font-weight:bold}
+.adm .del{color:#b3261e}
+.adm input:not([type=checkbox]),.adm textarea{width:100%;padding:11px;border:1px solid #d9d0be;border-radius:8px;font:15px Arial,sans-serif;background:#fff}
+.adm textarea{min-height:70px}
+.adm label{display:block;font-size:13px;margin:12px 0 5px}
+.adm label.chk{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border:1px solid #d9d0be;border-radius:8px;padding:10px 12px;font-size:15px;cursor:pointer}
+.adm input[type=checkbox]{width:22px;height:22px;padding:0;margin:0;flex:none;accent-color:#1f4a3d}
+.tabs{display:flex;gap:8px;margin-bottom:16px}
+.tabs .on{background:#1f4a3d;color:#fff;border-color:#1f4a3d}
+.row{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #e8e0d0}
+.row img{width:60px;height:80px;object-fit:cover;border-radius:8px}
+.grow{flex:1}
+.sale{color:#e8793a}
+.err{color:#b3261e}.ok{color:#1f7a3d}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px;z-index:50}
+.panel{background:#faf6ee;border-radius:14px;padding:18px;width:min(480px,100%);max-height:94vh;overflow:auto}
+.panel.static{max-height:none;width:100%}
+.panel button{margin-top:12px;width:100%}
+.prev{width:110px;border-radius:8px}
+.order{background:#fff;border:1px solid #e8e0d0;border-left:5px solid #e8793a;border-radius:10px;padding:12px;margin-bottom:12px;display:flex;flex-direction:column;gap:5px}
+.order.delivered{border-left-color:#1f7a3d}.order.cancelled{border-left-color:#999;opacity:.7}
+.oh{display:flex;justify-content:space-between}
+.order ul{margin:4px 0;padding-left:18px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.thumb{position:relative}
+.thumb img{width:70px;height:70px;object-fit:cover;border-radius:8px;display:block}
+.panel .thumb button{position:absolute;top:2px;right:2px;width:24px;height:24px;margin:0;padding:0;border-radius:50%;line-height:1}

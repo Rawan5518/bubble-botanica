@@ -1,0 +1,292 @@
+import { useEffect, useState } from "react";
+import "./Admin.css";
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000";
+
+const money = (n) => "$" + Number(n).toFixed(2);
+const saveTokens = (d) => {
+  localStorage.setItem("bb_token", d.token);
+  localStorage.setItem("bb_refresh", d.refresh_token);
+};
+const logout = () => {
+  localStorage.removeItem("bb_token");
+  localStorage.removeItem("bb_refresh");
+  window.location.reload();
+};
+
+async function api(path, opts = {}, retry = true) {
+  const headers = { ...(opts.headers || {}) };
+  const token = localStorage.getItem("bb_token");
+  if (token) headers.Authorization = "Bearer " + token;
+const res = await fetch(`${API_URL}/api/admin${path}`, { ...opts, headers });
+  if (res.status === 401 && retry && path !== "/login") {
+    const rt = localStorage.getItem("bb_refresh");
+    if (rt) {
+      const r = await fetch(`${API_URL}/api/admin/refresh`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ refresh_token: rt }),
+});
+      if (r.ok) {
+        saveTokens(await r.json());
+        return api(path, opts, false);
+      }
+    }
+    logout();
+    throw new Error("Please log in again");
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Something went wrong");
+  return data;
+}
+
+const json = (method, body) => ({
+  method,
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+});
+
+export default function Admin() {
+  const [loggedIn, setLoggedIn] = useState(!!localStorage.getItem("bb_token"));
+  const [tab, setTab] = useState("products");
+  if (!loggedIn) return <Login onDone={() => setLoggedIn(true)} />;
+  return (
+    <div className="adm">
+      <div className="admbar">
+        <b>Bubble Botanica – Admin</b>
+        <button onClick={logout}>Log out</button>
+      </div>
+      <div className="tabs">
+        {["products", "orders", "settings"].map((t) => (
+          <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
+            {t[0].toUpperCase() + t.slice(1)}
+          </button>
+        ))}
+      </div>
+      {tab === "products" && <Products />}
+      {tab === "orders" && <Orders />}
+      {tab === "settings" && <Settings />}
+    </div>
+  );
+}
+
+function Login({ onDone }) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function submit(e) {
+    e.preventDefault();
+    setErr("");
+    setBusy(true);
+    try {
+      saveTokens(await api("/login", json("POST", { email, password }), false));
+      onDone();
+    } catch (x) {
+      setErr(x.message);
+    }
+    setBusy(false);
+  }
+  return (
+    <form className="adm login" onSubmit={submit}>
+      <h2>Owner login</h2>
+      <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+      <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+      {err && <p className="err">{err}</p>}
+      <button className="pri" disabled={busy}>{busy ? "…" : "Log in"}</button>
+    </form>
+  );
+}
+
+const blank = { name: "", description: "", price: "", sale_price: "", in_stock: true, is_visible: true, extra_images: [] };
+
+function Products() {
+  const [list, setList] = useState([]);
+  const [form, setForm] = useState(null); // null = closed
+  const [file, setFile] = useState(null);
+  const [extraFiles, setExtraFiles] = useState([]);
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const load = () => api("/products").then(setList).catch((e) => setMsg(e.message));
+  useEffect(() => { load(); }, []);
+
+ function open(p) {
+  setFile(null);
+  setExtraFiles([]);
+  setMsg("");
+  setForm(p ? { ...p, sale_price: p.sale_price ?? "", description: p.description ?? "", extra_images: p.extra_images || [] } : { ...blank });
+}
+
+  async function save(e) {
+    e.preventDefault();
+    setMsg("");
+    setBusy(true);
+    try {
+      const fd = new FormData();
+      ["name", "description", "price", "sale_price"].forEach((k) => fd.append(k, form[k] ?? ""));
+      fd.append("in_stock", String(form.in_stock));
+      fd.append("is_visible", String(form.is_visible));
+      if (file) fd.append("image", file);
+      fd.append("keep_extra", JSON.stringify(form.extra_images || []));
+extraFiles.forEach((f) => fd.append("extra", f));
+      await api(form.id ? "/products/" + form.id : "/products", { method: form.id ? "PUT" : "POST", body: fd });
+      setForm(null);
+      load();
+    } catch (x) {
+      setMsg(x.message);
+    }
+    setBusy(false);
+  }
+
+  async function remove(p) {
+    if (!window.confirm(`Delete "${p.name}"? This cannot be undone.`)) return;
+    try {
+      await api("/products/" + p.id, { method: "DELETE" });
+      load();
+    } catch (x) {
+      setMsg(x.message);
+    }
+  }
+
+  const set = (k, v) => setForm({ ...form, [k]: v });
+
+  return (
+    <div>
+      <button className="pri" onClick={() => open(null)}>+ Add product</button>
+      {msg && !form && <p className="err">{msg}</p>}
+      {list.map((p) => (
+        <div className="row" key={p.id}>
+          <img src={p.image_url} alt="" />
+          <div className="grow">
+            <b>{p.name}</b>
+            <div>
+              {p.sale_price != null ? <><s>{money(p.price)}</s> <b className="sale">{money(p.sale_price)}</b></> : money(p.price)}
+            </div>
+            <small>{!p.in_stock && "Sold out  "}{!p.is_visible && "Hidden"}</small>
+          </div>
+          <button onClick={() => open(p)}>Edit</button>
+          <button className="del" onClick={() => remove(p)}>Delete</button>
+        </div>
+      ))}
+
+      {form && (
+        <div className="ov" onClick={() => setForm(null)}>
+          <form className="panel" onClick={(e) => e.stopPropagation()} onSubmit={save}>
+            <h3>{form.id ? "Edit product" : "New product"}</h3>
+            {(file || form.image_url) && <img className="prev" src={file ? URL.createObjectURL(file) : form.image_url} alt="" />}
+            <label>Photo {form.id ? "(leave empty to keep the current one)" : "*"}</label>
+            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setFile(e.target.files[0] || null)} />
+            <label>More photos (optional, up to 4)</label>
+<div className="thumbs">
+  {(form.extra_images || []).map((u) => (
+    <div className="thumb" key={u}>
+      <img src={u} alt="" />
+      <button type="button" onClick={() => set("extra_images", form.extra_images.filter((x) => x !== u))}>×</button>
+    </div>
+  ))}
+  {extraFiles.map((f, i) => (
+    <div className="thumb" key={i}>
+      <img src={URL.createObjectURL(f)} alt="" />
+      <button type="button" onClick={() => setExtraFiles(extraFiles.filter((_, k) => k !== i))}>×</button>
+    </div>
+  ))}
+</div>
+<input
+  type="file"
+  accept="image/jpeg,image/png,image/webp"
+  multiple
+  onChange={(e) => {
+    const added = Array.from(e.target.files);
+    setExtraFiles([...extraFiles, ...added].slice(0, 4 - (form.extra_images || []).length));
+    e.target.value = "";
+  }}
+/>
+            <label>Name *</label>
+            <input value={form.name} onChange={(e) => set("name", e.target.value)} required />
+            <label>Price ($) *</label>
+            <input type="number" step="0.01" min="0" value={form.price} onChange={(e) => set("price", e.target.value)} required />
+            <label>Sale price ($) – leave empty for no sale</label>
+            <input type="number" step="0.01" min="0" value={form.sale_price} onChange={(e) => set("sale_price", e.target.value)} />
+            <label>Description (optional)</label>
+            <textarea value={form.description} onChange={(e) => set("description", e.target.value)} />
+<label className="chk"><span>In stock</span><input type="checkbox" checked={form.in_stock} onChange={(e) => set("in_stock", e.target.checked)} /></label>
+<label className="chk"><span>Show in store</span><input type="checkbox" checked={form.is_visible} onChange={(e) => set("is_visible", e.target.checked)} /></label>
+            {msg && <p className="err">{msg}</p>}
+            <button className="pri" disabled={busy}>{busy ? "Saving…" : "Save"}</button>
+            <button type="button" onClick={() => setForm(null)}>Cancel</button>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Orders() {
+  const [list, setList] = useState(null);
+  const [msg, setMsg] = useState("");
+  const load = () => api("/orders").then(setList).catch((e) => setMsg(e.message));
+  useEffect(() => { load(); }, []);
+  async function status(id, s) {
+    try {
+      await api(`/orders/${id}/status`, json("PATCH", { status: s }));
+      load();
+    } catch (x) {
+      setMsg(x.message);
+    }
+  }
+  if (!list) return <p>{msg || "Loading…"}</p>;
+  if (!list.length) return <p>No orders yet.</p>;
+  return (
+    <div>
+      {msg && <p className="err">{msg}</p>}
+      {list.map((o) => (
+        <div className={"order " + o.status} key={o.id}>
+          <div className="oh">
+            <b>Order</b>
+            <small>{new Date(o.created_at).toLocaleString()}</small>
+          </div>
+          <div>{o.customer_name} – <a href={"tel:" + o.phone}>{o.phone}</a></div>
+          <div>{o.address}</div>
+          {o.notes && <div><i>Notes: {o.notes}</i></div>}
+          <ul>{o.items.map((i, k) => <li key={k}>{i.name} × {i.quantity} – {money(i.unit_price * i.quantity)}</li>)}</ul>
+          <div>Delivery {money(o.delivery_fee)} · <b>Total {money(o.total)}</b></div>
+          <select value={o.status} onChange={(e) => status(o.id, e.target.value)}>
+            <option value="pending">Pending</option>
+            <option value="delivered">Delivered</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Settings() {
+  const [s, setS] = useState(null);
+  const [msg, setMsg] = useState("");
+  useEffect(() => { api("/settings").then(setS).catch((e) => setMsg(e.message)); }, []);
+  async function save(e) {
+    e.preventDefault();
+    setMsg("");
+    try {
+      setS(await api("/settings", json("PUT", s)));
+      setMsg("Saved ✓");
+    } catch (x) {
+      setMsg(x.message);
+    }
+  }
+  if (!s) return <p>{msg || "Loading…"}</p>;
+  return (
+    <form className="panel static" onSubmit={save}>
+      <label>Delivery fee ($)</label>
+      <input type="number" step="0.01" min="0" value={s.delivery_fee} onChange={(e) => setS({ ...s, delivery_fee: e.target.value })} />
+      <label>WhatsApp number (country code, digits only, e.g. 9613123456)</label>
+      <input value={s.whatsapp_number} onChange={(e) => setS({ ...s, whatsapp_number: e.target.value })} />
+      <label>Sale banner text (shown at the top of the store)</label>
+      <input value={s.sale_banner_text ?? ""} onChange={(e) => setS({ ...s, sale_banner_text: e.target.value })} placeholder="e.g. November Sale – $7 on everything" />
+<label className="chk"><span>Show the banner</span><input type="checkbox" checked={!!s.sale_banner_active} onChange={(e) => setS({ ...s, sale_banner_active: e.target.checked })} /></label>
+      {msg && <p className={msg.startsWith("Saved") ? "ok" : "err"}>{msg}</p>}
+      <button className="pri">Save settings</button>
+    </form>
+  );
+}

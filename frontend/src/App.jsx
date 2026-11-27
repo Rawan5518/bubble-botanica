@@ -1,0 +1,306 @@
+import { useEffect, useState } from "react";
+import "./App.css";
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000";
+
+const money = (n) => "$" + Number(n).toFixed(2);
+const unit = (p) => Number(p.sale_price ?? p.price);
+const thumb = (u) => (u && u.startsWith("/api/images/") ? u + "?s=t" : u);
+const emptyForm = { name: "", phone: "", address: "", notes: "" };
+
+export default function App() {
+  const [products, setProducts] = useState([]);
+  const [settings, setSettings] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [selected, setSelected] = useState(null);
+  const [bag, setBag] = useState([]);
+  const [bagOpen, setBagOpen] = useState(false);
+  const [toast, setToast] = useState(false);
+  const [form, setForm] = useState(emptyForm);
+  const [sending, setSending] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [done, setDone] = useState(null);
+  const [photoIdx, setPhotoIdx] = useState(0);
+
+  useEffect(() => {
+    Promise.all([
+     fetch(`${API_URL}/api/products`).then((r) => r.json()),
+fetch(`${API_URL}/api/settings`).then((r) => r.json()),
+    ])
+      .then(([p, s]) => {
+        setProducts(p);
+        setSettings(s);
+      })
+      .catch(() => setError("Could not load the store. Please refresh."))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const count = bag.reduce((n, b) => n + b.qty, 0);
+  const subtotal = bag.reduce((n, b) => n + unit(b.product) * b.qty, 0);
+  const delivery = Number(settings?.delivery_fee ?? 5);
+  const total = subtotal + delivery;
+
+  function addToBag(p) {
+    setBag((prev) =>
+      prev.some((b) => b.product.id === p.id)
+        ? prev.map((b) => (b.product.id === p.id ? { ...b, qty: b.qty + 1 } : b))
+        : [...prev, { product: p, qty: 1 }]
+    );
+    setSelected(null);
+    setToast(true);
+    setTimeout(() => setToast(false), 1500);
+  }
+
+  function changeQty(id, d) {
+    setBag((prev) =>
+      prev
+        .map((b) => (b.product.id === id ? { ...b, qty: b.qty + d } : b))
+        .filter((b) => b.qty > 0)
+    );
+  }
+
+  async function placeOrder(e) {
+    e.preventDefault();
+    setFormError("");
+    if (!bag.length) return setFormError("Your bag is empty.");
+    setSending(true);
+    try {
+      const res = await fetch(`${API_URL}/api/orders`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customer_name: form.name,
+          phone: form.phone,
+          address: form.address,
+          notes: form.notes,
+          items: bag.map((b) => ({ product_id: b.product.id, quantity: b.qty })),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Something went wrong");
+
+      const lines = data.items
+        .map((i) => `- ${i.name} x${i.quantity} = ${money(i.unit_price * i.quantity)}`)
+        .join("\n");
+      const msg =
+        `New order #${data.order_id}\n` +
+        `Name: ${form.name}\nPhone: ${form.phone}\nAddress: ${form.address}\n` +
+        (form.notes ? `Notes: ${form.notes}\n` : "") +
+        `\n${lines}\n\nSubtotal: ${money(data.subtotal)}\n` +
+        `Delivery: ${money(data.delivery_fee)}\nTotal: ${money(data.total)} (cash on delivery)`;
+      const link = `https://wa.me/${settings.whatsapp_number}?text=${encodeURIComponent(msg)}`;
+
+      setDone({ id: data.order_id, link });
+      setBag([]);
+      setForm(emptyForm);
+      window.location.href = link;
+    } catch (err) {
+      setFormError(err.message);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  function closeBag() {
+    setBagOpen(false);
+    setDone(null);
+  }
+const photos = selected ? [selected.image_url, ...(selected.extra_images || [])] : [];
+  return (
+    <>
+      {settings?.sale_banner_active && settings.sale_banner_text && (
+        <div className="sale">{settings.sale_banner_text}</div>
+      )}
+
+      <header>
+        <div className="logo">
+          Bubble <span>Botanica</span>
+        </div>
+        <button className="bagbtn" onClick={() => setBagOpen(true)}>
+          Bag ({count})
+        </button>
+      </header>
+
+      <section className="hero">
+        <small>NATURAL BEAUTY • PLANT POWER</small>
+        <h1>Nature’s care in every detail</h1>
+        <p>Choose your favourites and order directly through WhatsApp.</p>
+      </section>
+
+      {loading && <p className="msg">Loading…</p>}
+      {error && <p className="msg">{error}</p>}
+
+    <main className="grid">
+        {products.map((p) => {
+          const secondPhoto = p.extra_images?.[0];
+          return (
+            <div className="card" key={p.id} onClick={() => { setSelected(p); setPhotoIdx(0); }}>
+              <div className={"imgwrap" + (secondPhoto ? " stacked" : "") + (p.in_stock ? "" : " soldout")}>
+                {secondPhoto && (
+                  <img className="img-back" src={thumb(secondPhoto)} alt="" loading="lazy" />
+                )}
+                <img className="img-front" src={thumb(p.image_url)} alt={p.name} loading="lazy" />
+                {!p.in_stock && <span className="badge">Sold out</span>}
+              </div>
+              <div className="info">
+                <div className="pname">{p.name}</div>
+                <Price p={p} />
+              </div>
+            </div>
+          );
+        })}
+      </main>
+
+      <section className="perks">
+        <div className="perks-grid">
+          <div><span className="perk-ico">✿</span> 100% Natural Ingredients</div>
+          <div><span className="perk-ico">♡</span> Cruelty-Free</div>
+          <div><span className="perk-ico">❀</span> Delivery Across Lebanon</div>
+          <div><span className="perk-ico">◇</span> Cash on Delivery</div>
+        </div>
+      </section>
+
+      <section className="story">
+        <h2>Beauty from Nature</h2>
+        <p>
+          Bubble Botanica brings together plant-inspired ingredients and thoughtful care to create
+          feel-good essentials for your everyday hair, skin and body routine.
+        </p>
+      </section>
+
+      <footer className="site-footer">
+        <div className="footer-brand">
+          <span className="footer-leaf">❦</span>
+          <span>Bubble Botanica</span>
+        </div>
+        <p className="footer-sub">Natural Beauty • Plant Power</p>
+        <p className="footer-contact">
+          Questions or custom orders? Contact us on{" "}
+          <a
+            href="https://www.instagram.com/ayaa.abboud?cnvx=MWYzeWtxajRkdnZvMA=="
+            target="_blank"
+            rel="noreferrer"
+          >
+            Instagram
+          </a>{" "}
+          or{" "}
+          <a
+            href={settings?.whatsapp_number ? `https://wa.me/${settings.whatsapp_number}` : "#whatsapp"}
+            target="_blank"
+            rel="noreferrer"
+          >
+            WhatsApp
+          </a>
+          .
+        </p>
+      </footer>
+
+      {toast && <div className="toast">Added to bag ✓</div>}
+
+      {selected && (
+        <div className="overlay" onClick={() => setSelected(null)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <button className="close" onClick={() => setSelected(null)}>×</button>
+          <div className={"imgwrap" + (selected.in_stock ? "" : " soldout")}>
+  <img src={photos[photoIdx]} alt={selected.name} />
+  {!selected.in_stock && <span className="badge">Sold out</span>}
+</div>
+{photos.length > 1 && (
+  <div className="thumbsrow">
+    {photos.map((u, i) => (
+      <img key={u} src={thumb(u)} alt="" className={i === photoIdx ? "on" : ""} onClick={() => setPhotoIdx(i)} />
+    ))}
+  </div>
+)}
+            <div className="modalbody">
+              <h2>{selected.name}</h2>
+              {selected.description && <p className="desc">{selected.description}</p>}
+              <div className="bigprice"><Price p={selected} /></div>
+              <button
+                className="primary"
+                disabled={!selected.in_stock}
+                onClick={() => addToBag(selected)}
+              >
+                {selected.in_stock ? "Add to Bag" : "Sold out"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {bagOpen && (
+        <div className="overlay right" onClick={closeBag}>
+          <div className="drawer" onClick={(e) => e.stopPropagation()}>
+            <div className="drawerhead">
+              <h2>Your Bag</h2>
+              <button className="close static" onClick={closeBag}>×</button>
+            </div>
+
+            {done ? (
+              <div className="notice">
+                <b>Order #{done.id} saved!</b>
+                <p>WhatsApp should open now so you can send the order. If it didn’t:</p>
+                <a className="primary link" href={done.link}>Open WhatsApp</a>
+              </div>
+            ) : bag.length === 0 ? (
+              <p className="msg">Your bag is empty.</p>
+            ) : (
+              <>
+                {bag.map(({ product, qty }) => (
+                  <div className="line" key={product.id}>
+                    <img src={thumb(product.image_url)} alt="" />
+                    <div className="lineinfo">
+                      <b>{product.name}</b>
+                      <span>{money(unit(product))}</span>
+                      <div className="qty">
+                        <button onClick={() => changeQty(product.id, -1)}>−</button>
+                        <span>{qty}</span>
+                        <button onClick={() => changeQty(product.id, 1)}>+</button>
+                        <button className="remove" onClick={() => changeQty(product.id, -qty)}>
+                          Remove
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+
+                <div className="totals">
+                  <div><span>Subtotal</span><span>{money(subtotal)}</span></div>
+                  <div><span>Delivery</span><span>{money(delivery)}</span></div>
+                  <div className="grand"><span>Total</span><span>{money(total)}</span></div>
+                  <small>Pay in cash when your order arrives.</small>
+                </div>
+
+                <form onSubmit={placeOrder}>
+                  <h3>Delivery details</h3>
+                  <label>Full name *</label>
+                  <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+                  <label>Phone number *</label>
+                  <input required type="tel" placeholder="+961 ..." value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+                  <label>Delivery address *</label>
+                  <textarea required placeholder="Area, street, building, floor" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
+                  <label>Notes (optional)</label>
+                  <input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+                  {formError && <p className="err">{formError}</p>}
+                  <button className="primary" type="submit" disabled={sending}>
+                    {sending ? "Saving…" : "Send order on WhatsApp"}
+                  </button>
+                </form>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function Price({ p }) {
+  return p.sale_price != null ? (
+    <span className="price">
+      <s>{money(p.price)}</s> <b className="now">{money(p.sale_price)}</b>
+    </span>
+  ) : (
+    <span className="price"><b>{money(p.price)}</b></span>
+  );
+}
