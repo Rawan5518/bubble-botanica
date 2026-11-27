@@ -177,7 +177,7 @@ const photos = selected ? [selected.image_url, ...(selected.extra_images || [])]
         <p className="footer-contact">
           Questions or custom orders? Contact us on{" "}
           <a
-            href="https://www.instagram.com/ayaa.abboud?cnvx=MWYzeWtxajRkdnZvMA=="
+            href="https://www.instagram.com/bubble_botanica?lqvp=azBic29oaHltMXkw"
             target="_blank"
             rel="noreferrer"
           >
