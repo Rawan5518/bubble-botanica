@@ -17,25 +17,43 @@ app.get("/api/ping", (req, res) => res.send("ok"));
 
 app.get("/api/settings", async (req, res) => {
   try {
-    const { rows } = await pool.query(
-      "select delivery_fee, whatsapp_number, sale_banner_text, sale_banner_active from settings where id = 1"
-    );
-    res.json(rows[0]);
+    const row = await cached("settings", 60000, async () => {
+      const { rows } = await pool.query(
+        "select delivery_fee, whatsapp_number, sale_banner_text, sale_banner_active from settings where id = 1"
+      );
+      return rows[0];
+    });
+    res.set("Cache-Control", "public, max-age=0, s-maxage=30, stale-while-revalidate=60");
+    res.json(row);
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: "Could not load settings" });
   }
 });
 
+// Remembers the store data for 60 seconds, so the database isn't asked every time
+const cache = new Map();
+async function cached(key, ttlMs, load) {
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.t < ttlMs) return hit.v;
+  const v = await load();
+  cache.set(key, { v, t: Date.now() });
+  return v;
+}
+
 app.get("/api/products", async (req, res) => {
   try {
-    const { rows } = await pool.query(
-      `select id, name, description, price, sale_price, image_url, extra_images, in_stock
-       from products
-       where is_visible = true
-       order by sort_order asc, created_at asc`
-    );
-    res.json(rows);
+    const list = await cached("products", 60000, async () => {
+      const { rows } = await pool.query(
+        `select id, name, description, price, sale_price, image_url, extra_images, in_stock
+         from products
+         where is_visible = true
+         order by sort_order asc, created_at desc`
+      );
+      return rows;
+    });
+    res.set("Cache-Control", "public, max-age=0, s-maxage=30, stale-while-revalidate=60");
+    res.json(list);
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: "Could not load products" });
@@ -53,7 +71,7 @@ app.get("/api/images/:id", async (req, res) => {
     );
     if (!rows.length) return res.sendStatus(404);
     res.set("Content-Type", rows[0].content_type);
-    res.set("Cache-Control", "public, max-age=31536000, immutable");
+   res.set("Cache-Control", "public, max-age=31536000, s-maxage=31536000, immutable");
     res.send(rows[0].img);
   } catch (e) {
     console.error(e);
@@ -133,7 +151,7 @@ app.post("/api/orders", async (req, res) => {
   }
 });
 
-app.use("/api/admin", require("./admin")(pool));
+app.use("/api/admin", require("./admin")(pool, () => cache.clear()));
 
 const PORT = process.env.PORT || 4000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));

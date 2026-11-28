@@ -23,17 +23,29 @@ export default function App() {
   const [photoIdx, setPhotoIdx] = useState(0);
 
   useEffect(() => {
-    Promise.all([
-     fetch(`${API_URL}/api/products`).then((r) => r.json()),
-fetch(`${API_URL}/api/settings`).then((r) => r.json()),
-    ])
-      .then(([p, s]) => {
-        setProducts(p);
-        setSettings(s);
-      })
-      .catch(() => setError("Could not load the store. Please refresh."))
-      .finally(() => setLoading(false));
-  }, []);
+  let hadCache = false;
+  try {
+    const saved = JSON.parse(localStorage.getItem("bb_cache") || "null");
+    if (saved?.products) {
+      setProducts(saved.products);
+      setSettings(saved.settings);
+      setLoading(false);
+      hadCache = true;
+    }
+  } catch {}
+
+  Promise.all([
+    fetch("/api/products").then((r) => r.json()),
+    fetch("/api/settings").then((r) => r.json()),
+  ])
+    .then(([p, s]) => {
+      setProducts(p);
+      setSettings(s);
+      try { localStorage.setItem("bb_cache", JSON.stringify({ products: p, settings: s })); } catch {}
+    })
+    .catch(() => { if (!hadCache) setError("Could not load the store. Please refresh."); })
+    .finally(() => setLoading(false));
+}, []);
 
   const count = bag.reduce((n, b) => n + b.qty, 0);
   const subtotal = bag.reduce((n, b) => n + unit(b.product) * b.qty, 0);
@@ -127,7 +139,11 @@ const photos = selected ? [selected.image_url, ...(selected.extra_images || [])]
         <p>Choose your favourites and order directly through WhatsApp.</p>
       </section>
 
-      {loading && <p className="msg">Loading…</p>}
+      {loading && (
+  <main className="grid">
+    {[0, 1, 2, 3, 4, 5].map((i) => <div className="card skel" key={i} />)}
+  </main>
+)}
       {error && <p className="msg">{error}</p>}
 
     <main className="grid">

@@ -78,3 +78,5 @@ form .primary{margin-top:18px}
 .imgwrap.stacked{padding:14px 16px 8px 10px;background:var(--cream)}
 .imgwrap.stacked .img-back{position:absolute;top:10px;right:10px;width:calc(100% - 26px);aspect-ratio:3/4;object-fit:cover;border-radius:12px;border:2px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.1);transform:rotate(5deg);opacity:.92}
 .imgwrap.stacked .img-front{position:relative;z-index:1;border-radius:12px;border:2px solid #fff;box-shadow:0 6px 14px rgba(0,0,0,.14);transform:rotate(-2deg)}
+.card.skel{aspect-ratio:3/4.6;cursor:default;background:linear-gradient(90deg,#f0ebe0 25%,#f8f4ea 50%,#f0ebe0 75%);background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{to{background-position:-200% 0}}

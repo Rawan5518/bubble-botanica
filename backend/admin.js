@@ -4,7 +4,7 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const sharp = require("sharp");
 
-module.exports = function (pool) {
+module.exports = function (pool, onChange = () => {}) {
   const router = express.Router();
 
   const SECRET = process.env.JWT_SECRET;
@@ -83,6 +83,11 @@ module.exports = function (pool) {
     } catch {
       res.status(401).json({ error: "Not logged in" });
     }
+  });
+    // Any change by the owner clears the stored data, so the store shows it right away
+  router.use((req, res, next) => {
+    if (req.method !== "GET") res.on("finish", onChange);
+    next();
   });
 
   // ---------- PHOTOS (stored in the database) ----------
