@@ -207,7 +207,7 @@ function Products() {
               }}
             />
             <label>Name *</label>
-            <label>Category (optional) – pick one or type a new one. Leave empty if you don't use categories.</label>
+            <label>Category (optional) – products with a category show only inside that category button, not on the main page. Tip: start with an emoji, like 🌿 Hair Care</label>
 <input list="cats" value={form.category ?? ""} onChange={(e) => set("category", e.target.value)} placeholder="e.g. Hair Care" />
 <datalist id="cats">
   {[...new Set(list.map((p) => p.category).filter(Boolean))].map((c) => <option key={c} value={c} />)}

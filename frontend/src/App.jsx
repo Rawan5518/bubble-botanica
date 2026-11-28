@@ -149,11 +149,14 @@ const photos = selected ? [selected.image_url, ...(selected.extra_images || [])]
   const categories = [...new Set(products.map((p) => p.category).filter(Boolean))];
   const activeCat = categories.includes(cat) ? cat : "";
   const q = norm(query.trim());
-  const shown = products.filter(
-    (p) =>
-      (!activeCat || p.category === activeCat) &&
-      (!q || norm([p.name, p.description, p.category, ...(p.options || [])].join(" ")).includes(q))
-  );
+  const matches = (p) =>
+    norm([p.name, p.description, p.category, ...(p.options || [])].join(" ")).includes(q);
+  const shown = q
+    ? products.filter(matches)
+    : activeCat
+    ? products.filter((p) => p.category === activeCat)
+    : products.filter((p) => !p.category);
+  const showCats = !q && !activeCat && categories.length > 0;
   return (
     <>
       {settings?.sale_banner_active && settings.sale_banner_text && (
@@ -172,7 +175,7 @@ const photos = selected ? [selected.image_url, ...(selected.extra_images || [])]
       <section className="hero">
         <small>NATURAL BEAUTY • PLANT POWER</small>
         <h1>Nature’s care in every detail</h1>
-        <p>Choose your favourites and order directly through WhatsApp.</p>
+        <p>Simple care of every part of you.</p>
       </section>
 
       {loading && (
@@ -181,7 +184,7 @@ const photos = selected ? [selected.image_url, ...(selected.extra_images || [])]
   </main>
 )}
       {error && <p className="msg">{error}</p>}
-      {!loading && products.length > 0 && (
+            {!loading && products.length > 0 && (
         <div className="tools">
           <input
             className="search"
@@ -191,16 +194,36 @@ const photos = selected ? [selected.image_url, ...(selected.extra_images || [])]
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          {categories.length > 0 && (
-            <div className="chips">
-              <button className={!activeCat ? "on" : ""} onClick={() => setCat("")}>All</button>
-              {categories.map((c) => (
-                <button key={c} className={activeCat === c ? "on" : ""} onClick={() => setCat(c)}>{c}</button>
-              ))}
-            </div>
-          )}
         </div>
       )}
+
+      {!loading && showCats && (
+        <section className="cats">
+          <small>FIND YOUR RITUAL</small>
+          <h2>Shop by category</h2>
+          <div className="catlist">
+            {categories.map((c, i) => (
+              <button
+                key={c}
+                dir="auto"
+                className={"catcard c" + (i % 3)}
+                onClick={() => { setCat(c); window.scrollTo({ top: 0 }); }}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {!loading && activeCat && !q && (
+        <div className="catbar">
+          <button onClick={() => setCat("")}>← All products</button>
+          <h2 dir="auto">{activeCat}</h2>
+        </div>
+      )}
+
+      {!loading && showCats && shown.length > 0 && <h2 className="favs">Our favourites</h2>}
     <main className="grid">
         {shown.map((p) => {
           const secondPhoto = p.extra_images?.[0];
@@ -221,7 +244,7 @@ const photos = selected ? [selected.image_url, ...(selected.extra_images || [])]
           );
         })}
       </main>
-            {!loading && products.length > 0 && shown.length === 0 && (
+            {!loading && products.length > 0 && shown.length === 0 && !showCats && (
         <p className="msg">No products found.</p>
       )}
 
