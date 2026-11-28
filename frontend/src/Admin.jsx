@@ -99,13 +99,14 @@ function Login({ onDone }) {
   );
 }
 
-const blank = { name: "", description: "", price: "", sale_price: "", in_stock: true, is_visible: true, extra_images: [], options: [], category: "" };
+const blank = { name: "", description: "", price: "", sale_price: "", in_stock: true, is_visible: true, extra_images: [], options: [], categories: [] };
 
 function Products() {
   const [list, setList] = useState([]);
   const [form, setForm] = useState(null);
   const [file, setFile] = useState(null);
   const [extraFiles, setExtraFiles] = useState([]);
+  const [newCat, setNewCat] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -116,7 +117,7 @@ function Products() {
     setFile(null);
     setExtraFiles([]);
     setMsg("");
-    setForm(p ? { ...p, sale_price: p.sale_price ?? "", description: p.description ?? "", extra_images: p.extra_images || [], options: p.options || [], category: p.category ?? "" } : { ...blank });
+    setForm(p ? { ...p, sale_price: p.sale_price ?? "", description: p.description ?? "", extra_images: p.extra_images || [], options: p.options || [], categories: p.categories || [] } : { ...blank });
   }
 
   async function save(e) {
@@ -125,7 +126,8 @@ function Products() {
     setBusy(true);
     try {
       const fd = new FormData();
-     ["name", "description", "price", "sale_price", "category"].forEach((k) => fd.append(k, form[k] ?? ""));
+    ["name", "description", "price", "sale_price"].forEach((k) => fd.append(k, form[k] ?? ""));
+fd.append("categories", JSON.stringify(form.categories || []));
       fd.append("in_stock", String(form.in_stock));
       fd.append("is_visible", String(form.is_visible));
       if (file) fd.append("image", file);
@@ -207,11 +209,34 @@ function Products() {
               }}
             />
             <label>Name *</label>
-            <label>Category (optional) – products with a category show only inside that category button, not on the main page. Tip: start with an emoji, like 🌿 Hair Care</label>
-<input list="cats" value={form.category ?? ""} onChange={(e) => set("category", e.target.value)} placeholder="e.g. Hair Care" />
-<datalist id="cats">
-  {[...new Set(list.map((p) => p.category).filter(Boolean))].map((c) => <option key={c} value={c} />)}
-</datalist>
+           <label>Categories (optional) – tick one or more. A product with a category shows only inside it, not on the main page.</label>
+<div className="catpick">
+  {[...new Set([...list.flatMap((p) => p.categories || []), ...(form.categories || [])])].map((c) => (
+    <button
+      type="button"
+      key={c}
+      className={(form.categories || []).includes(c) ? "on" : ""}
+      onClick={() =>
+        set("categories", (form.categories || []).includes(c) ? form.categories.filter((x) => x !== c) : [...(form.categories || []), c])
+      }
+    >
+      {c}
+    </button>
+  ))}
+</div>
+<div className="newcat">
+  <input dir="auto" value={newCat} onChange={(e) => setNewCat(e.target.value)} placeholder="New category, e.g. 🌿 Hair Care" />
+  <button
+    type="button"
+    onClick={() => {
+      const v = newCat.trim();
+      if (v && !(form.categories || []).includes(v)) set("categories", [...(form.categories || []), v]);
+      setNewCat("");
+    }}
+  >
+    Add
+  </button>
+</div>
             <input value={form.name} onChange={(e) => set("name", e.target.value)} required />
             <label>Price ($) *</label>
             <input type="number" step="0.01" min="0" value={form.price} onChange={(e) => set("price", e.target.value)} required />
@@ -295,8 +320,10 @@ function Settings() {
   if (!s) return <p>{msg || "Loading…"}</p>;
   return (
     <form className="panel static" onSubmit={save}>
-      <label>Delivery fee ($)</label>
-      <input type="number" step="0.01" min="0" value={s.delivery_fee} onChange={(e) => setS({ ...s, delivery_fee: e.target.value })} />
+      <label>Delivery fee – Beirut ($)</label>
+<input type="number" step="0.01" min="0" value={s.delivery_fee_beirut} onChange={(e) => setS({ ...s, delivery_fee_beirut: e.target.value })} />
+<label>Delivery fee – outside Beirut ($)</label>
+<input type="number" step="0.01" min="0" value={s.delivery_fee} onChange={(e) => setS({ ...s, delivery_fee: e.target.value })} />
       <label>WhatsApp number (country code, digits only, e.g. 9613123456)</label>
       <input value={s.whatsapp_number} onChange={(e) => setS({ ...s, whatsapp_number: e.target.value })} />
       <label>Sale banner text (shown at the top of the store)</label>

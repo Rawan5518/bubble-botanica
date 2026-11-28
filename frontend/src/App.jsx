@@ -43,6 +43,7 @@ export default function App() {
   const [picked, setPicked] = useState([]);
   const [query, setQuery] = useState("");
 const [cat, setCat] = useState("");
+const [area, setArea] = useState("");
 
   useEffect(() => {
   let hadCache = false;
@@ -71,7 +72,9 @@ getJson("/api/settings"),
 
   const count = bag.reduce((n, b) => n + b.qty, 0);
   const subtotal = bag.reduce((n, b) => n + unit(b.product) * b.qty, 0);
-  const delivery = Number(settings?.delivery_fee ?? 5);
+   const feeBeirut = Number(settings?.delivery_fee_beirut ?? 4);
+  const feeOther = Number(settings?.delivery_fee ?? 5);
+  const delivery = area === "beirut" ? feeBeirut : area === "other" ? feeOther : 0;
   const total = subtotal + delivery;
 
     function addToBag(p) {
@@ -103,18 +106,20 @@ getJson("/api/settings"),
     e.preventDefault();
     setFormError("");
     if (!bag.length) return setFormError("Your bag is empty.");
+        if (!area) return setFormError("Please choose your delivery area above.");
     setSending(true);
     try {
       const res = await fetch(`${API_URL}/api/orders`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          customer_name: form.name,
-          phone: form.phone,
-          address: form.address,
-          notes: form.notes,
-        items: bag.map((b) => ({ product_id: b.product.id, option: b.option, quantity: b.qty })),
-        }),
+  customer_name: form.name,
+  phone: form.phone,
+  address: form.address,
+  notes: form.notes,
+  area,
+  items: bag.map((b) => ({ product_id: b.product.id, option: b.option, quantity: b.qty })),
+}),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Something went wrong");
@@ -133,6 +138,7 @@ getJson("/api/settings"),
       setDone({ id: data.order_id, link });
       setBag([]);
       setForm(emptyForm);
+      setArea("");
       window.location.href = link;
     } catch (err) {
       setFormError(err.message);
@@ -146,16 +152,16 @@ getJson("/api/settings"),
     setDone(null);
   }
 const photos = selected ? [selected.image_url, ...(selected.extra_images || [])] : [];
-  const categories = [...new Set(products.map((p) => p.category).filter(Boolean))];
+    const categories = [...new Set(products.flatMap((p) => p.categories || []))];
   const activeCat = categories.includes(cat) ? cat : "";
   const q = norm(query.trim());
   const matches = (p) =>
-    norm([p.name, p.description, p.category, ...(p.options || [])].join(" ")).includes(q);
+    norm([p.name, p.description, ...(p.categories || []), ...(p.options || [])].join(" ")).includes(q);
   const shown = q
     ? products.filter(matches)
     : activeCat
-    ? products.filter((p) => p.category === activeCat)
-    : products.filter((p) => !p.category);
+    ? products.filter((p) => (p.categories || []).includes(activeCat))
+    : products.filter((p) => !(p.categories || []).length);
   const showCats = !q && !activeCat && categories.length > 0;
   return (
     <>
@@ -388,9 +394,21 @@ const photos = selected ? [selected.image_url, ...(selected.extra_images || [])]
                   </div>
                 ))}
 
+                                <div className="areabox">
+                  <b>Delivery area *</b>
+                  <label className={"areaopt" + (area === "beirut" ? " on" : "")}>
+                    <input type="radio" name="area" checked={area === "beirut"} onChange={() => setArea("beirut")} />
+                    <span>Beirut</span><span>{money(feeBeirut)}</span>
+                  </label>
+                  <label className={"areaopt" + (area === "other" ? " on" : "")}>
+                    <input type="radio" name="area" checked={area === "other"} onChange={() => setArea("other")} />
+                    <span>Outside Beirut</span><span>{money(feeOther)}</span>
+                  </label>
+                </div>
+
                 <div className="totals">
                   <div><span>Subtotal</span><span>{money(subtotal)}</span></div>
-                  <div><span>Delivery</span><span>{money(delivery)}</span></div>
+                  <div><span>Delivery</span><span>{area ? money(delivery) : "—"}</span></div>
                   <div className="grand"><span>Total</span><span>{money(total)}</span></div>
                   <small>Pay in cash when your order arrives.</small>
                 </div>

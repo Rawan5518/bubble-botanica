@@ -132,6 +132,16 @@ module.exports = function (pool, onChange = () => {}) {
     }
   }
 
+    function parseCategories(v) {
+    try {
+      const a = JSON.parse(v || "[]");
+      if (!Array.isArray(a)) return [];
+      return [...new Set(a.map((x) => String(x).trim().slice(0, 40)).filter(Boolean))].slice(0, 10);
+    } catch {
+      return [];
+    }
+  }
+
   function parseProduct(b) {
     if (!b.name || !b.name.trim()) throw new Error("Name is required");
     const price = Number(b.price);
@@ -152,7 +162,7 @@ module.exports = function (pool, onChange = () => {}) {
       is_visible: b.is_visible !== "false",
       sort_order: Number.parseInt(b.sort_order) || 0,
             options: parseOptions(b.options),
-                  category: b.category && b.category.trim() ? b.category.trim().slice(0, 40) : null,
+                       categories: parseCategories(b.categories),
     };
   }
 
@@ -200,10 +210,10 @@ module.exports = function (pool, onChange = () => {}) {
           uploaded.push(u);
           extra.push(u);
         }
-                        const { rows } = await pool.query(
-          `insert into products (name, description, price, sale_price, image_url, extra_images, in_stock, is_visible, sort_order, options, category)
+                              const { rows } = await pool.query(
+          `insert into products (name, description, price, sale_price, image_url, extra_images, in_stock, is_visible, sort_order, options, categories)
            values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) returning *`,
-          [p.name, p.description, p.price, p.sale_price, imageUrl, extra, p.in_stock, p.is_visible, p.sort_order, p.options, p.category]
+          [p.name, p.description, p.price, p.sale_price, imageUrl, extra, p.in_stock, p.is_visible, p.sort_order, p.options, p.categories]
         );
         res.json(rows[0]);
       } catch (e) {
@@ -244,11 +254,11 @@ module.exports = function (pool, onChange = () => {}) {
           uploaded.push(u);
           extra.push(u);
         }
-                        const { rows } = await pool.query(
+                                const { rows } = await pool.query(
           `update products set name=$1, description=$2, price=$3, sale_price=$4,
-             image_url=$5, extra_images=$6, in_stock=$7, is_visible=$8, sort_order=$9, options=$10, category=$11
+             image_url=$5, extra_images=$6, in_stock=$7, is_visible=$8, sort_order=$9, options=$10, categories=$11
            where id=$12 returning *`,
-          [p.name, p.description, p.price, p.sale_price, imageUrl, extra, p.in_stock, p.is_visible, p.sort_order, p.options, p.category, req.params.id]
+          [p.name, p.description, p.price, p.sale_price, imageUrl, extra, p.in_stock, p.is_visible, p.sort_order, p.options, p.categories, req.params.id]
         );
         if (newMain) await removeImage(oldMain);
         for (const u of oldExtra) if (!keep.includes(u)) await removeImage(u);
@@ -319,21 +329,24 @@ module.exports = function (pool, onChange = () => {}) {
     })
   );
 
-  router.put(
+   router.put(
     "/settings",
     h(async (req, res) => {
       const fee = Number(req.body.delivery_fee);
+      const feeB = Number(req.body.delivery_fee_beirut);
       const wa = String(req.body.whatsapp_number || "").replace(/\D/g, "");
-      if (!Number.isFinite(fee) || fee < 0) throw new Error("Delivery fee is not valid");
+      if (!Number.isFinite(fee) || fee < 0 || !Number.isFinite(feeB) || feeB < 0) {
+        throw new Error("Delivery fee is not valid");
+      }
       if (wa.length < 8 || wa.length > 15) {
         throw new Error("WhatsApp number must include the country code, digits only");
       }
       const banner = (req.body.sale_banner_text || "").trim() || null;
       const active = req.body.sale_banner_active === true && !!banner;
       const { rows } = await pool.query(
-        `update settings set delivery_fee=$1, whatsapp_number=$2, sale_banner_text=$3, sale_banner_active=$4
+        `update settings set delivery_fee=$1, delivery_fee_beirut=$2, whatsapp_number=$3, sale_banner_text=$4, sale_banner_active=$5
          where id = 1 returning *`,
-        [fee, wa, banner, active]
+        [fee, feeB, wa, banner, active]
       );
       res.json(rows[0]);
     })

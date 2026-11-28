@@ -101,3 +101,9 @@ form .primary{margin-top:18px}
 .catbar{max-width:1100px;margin:0 auto;padding:20px 5% 0;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .catbar h2{margin:0}
 .catbar button{padding:9px 16px;border:1px solid var(--line);background:#fff;border-radius:30px;color:var(--green);cursor:pointer}
+.areabox{margin:14px 0 4px}
+.areabox b{display:block;margin-bottom:6px}
+.areaopt{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;margin-top:8px;cursor:pointer}
+.areaopt.on{border-color:var(--green);background:#eef3ea}
+.areaopt input{width:20px;height:20px;accent-color:var(--green);margin:0;flex:none}
+.areaopt span:nth-of-type(2){margin-left:auto;font-weight:bold}

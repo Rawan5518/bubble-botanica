@@ -19,7 +19,7 @@ app.get("/api/settings", async (req, res) => {
   try {
     const row = await cached("settings", 60000, async () => {
       const { rows } = await pool.query(
-        "select delivery_fee, whatsapp_number, sale_banner_text, sale_banner_active from settings where id = 1"
+        "select delivery_fee, delivery_fee_beirut, whatsapp_number, sale_banner_text, sale_banner_active from settings where id = 1"
       );
       return rows[0];
     });
@@ -45,7 +45,7 @@ app.get("/api/products", async (req, res) => {
   try {
     const list = await cached("products", 60000, async () => {
       const { rows } = await pool.query(
-       `select id, name, description, price, sale_price, image_url, extra_images, options, category, in_stock
+      `select id, name, description, price, sale_price, image_url, extra_images, options, categories, in_stock
          from products
          where is_visible = true
          order by sort_order asc, created_at asc`
@@ -80,7 +80,10 @@ app.get("/api/images/:id", async (req, res) => {
 });
 
 app.post("/api/orders", async (req, res) => {
-  const { customer_name, phone, address, notes, items } = req.body;
+  const { customer_name, phone, address, notes, items, area } = req.body;
+  if (!["beirut", "other"].includes(area)) {
+    return res.status(400).json({ error: "Please choose your delivery area" });
+  }
 
   if (!customer_name?.trim() || !phone?.trim() || !address?.trim()) {
     return res.status(400).json({ error: "Name, phone and address are required" });
@@ -119,14 +122,16 @@ app.post("/api/orders", async (req, res) => {
       lines.push({ product_id: p.id, name: opt ? `${p.name} – ${opt}` : p.name, unitPrice, qty });
     }
 
-    const { rows: s } = await client.query("select delivery_fee from settings where id = 1");
-    const deliveryFee = Number(s[0].delivery_fee);
+        const { rows: s } = await client.query(
+      "select delivery_fee, delivery_fee_beirut from settings where id = 1"
+    );
+    const deliveryFee = Number(area === "beirut" ? s[0].delivery_fee_beirut : s[0].delivery_fee);
     const total = subtotal + deliveryFee;
 
     const { rows: o } = await client.query(
-      `insert into orders (customer_name, phone, address, notes, subtotal, delivery_fee, total)
-       values ($1, $2, $3, $4, $5, $6, $7) returning id`,
-      [customer_name.trim(), phone.trim(), address.trim(), notes?.trim() || null, subtotal, deliveryFee, total]
+      `insert into orders (customer_name, phone, address, notes, subtotal, delivery_fee, total, delivery_area)
+       values ($1, $2, $3, $4, $5, $6, $7, $8) returning id`,
+      [customer_name.trim(), phone.trim(), address.trim(), notes?.trim() || null, subtotal, deliveryFee, total, area]
     );
     const orderId = o[0].id;
 

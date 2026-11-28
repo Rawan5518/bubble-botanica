@@ -30,3 +30,8 @@
 .thumb{position:relative}
 .thumb img{width:70px;height:70px;object-fit:cover;border-radius:8px;display:block}
 .panel .thumb button{position:absolute;top:2px;right:2px;width:24px;height:24px;margin:0;padding:0;border-radius:50%;line-height:1}
+.catpick,.newcat{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.panel .catpick button{width:auto;margin:0;padding:8px 14px;border-radius:30px}
+.panel .catpick button.on{background:#1f4a3d;color:#fff;border-color:#1f4a3d}
+.adm .newcat input{width:auto;flex:1;min-width:0}
+.panel .newcat button{width:auto;margin:0}
