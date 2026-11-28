@@ -294,25 +294,29 @@ const photos = selected ? [selected.image_url, ...(selected.extra_images || [])]
 
       {toast && <div className="toast">Added to bag ✓</div>}
 
-      {selected && (
+            {selected && (
         <div className="overlay" onClick={() => setSelected(null)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <button className="close" onClick={() => setSelected(null)}>×</button>
-          <div className={"imgwrap" + (selected.in_stock ? "" : " soldout")}>
-<img src={photos[photoIdx]?.startsWith("/api/images/") ? `${API_URL}${photos[photoIdx]}` : photos[photoIdx]} alt={selected.name} />
-  {!selected.in_stock && <span className="badge">Sold out</span>}
-</div>
-{photos.length > 1 && (
-  <div className="thumbsrow">
-    {photos.map((u, i) => (
-      <img key={u} src={thumb(u)} alt="" className={i === photoIdx ? "on" : ""} onClick={() => setPhotoIdx(i)} />
-    ))}
-  </div>
-)}
+
+            <div className={"imgwrap" + (selected.in_stock ? "" : " soldout")}>
+              <img src={photos[photoIdx]} alt={selected.name} />
+              {!selected.in_stock && <span className="badge">Sold out</span>}
+            </div>
+
+            {photos.length > 1 && (
+              <div className="thumbsrow">
+                {photos.map((u, i) => (
+                  <img key={u} src={thumb(u)} alt="" className={i === photoIdx ? "on" : ""} onClick={() => setPhotoIdx(i)} />
+                ))}
+              </div>
+            )}
+
             <div className="modalbody">
               <h2>{selected.name}</h2>
               {selected.description && <p className="desc">{selected.description}</p>}
-                            {selected.options?.length > 0 && (
+
+              {selected.options?.length > 0 && (
                 <div className="opts">
                   <b>Choose your option</b>
                   {selected.options.map((o) => (
@@ -329,17 +333,24 @@ const photos = selected ? [selected.image_url, ...(selected.extra_images || [])]
                   ))}
                 </div>
               )}
+
               <div className="bigprice"><Price p={selected} /></div>
-                                  {selected.options?.length > 0 && (
-                <div className="opts">
-  
-                </div>
-              )}
+
+              <button
+                className="primary"
+                disabled={!selected.in_stock || (selected.options?.length > 0 && picked.length === 0)}
+                onClick={() => addToBag(selected)}
+              >
+                {!selected.in_stock
+                  ? "Sold out"
+                  : selected.options?.length > 0 && picked.length === 0
+                  ? "Choose an option"
+                  : "Add to Bag"}
+              </button>
             </div>
           </div>
         </div>
       )}
-
       {bagOpen && (
         <div className="overlay right" onClick={closeBag}>
           <div className="drawer" onClick={(e) => e.stopPropagation()}>
