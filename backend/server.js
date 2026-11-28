@@ -19,7 +19,7 @@ app.get("/api/settings", async (req, res) => {
   try {
     const row = await cached("settings", 60000, async () => {
       const { rows } = await pool.query(
-        "select delivery_fee, delivery_fee_beirut, whatsapp_number, sale_banner_text, sale_banner_active from settings where id = 1"
+       "select delivery_fee, delivery_fee_beirut, whatsapp_number, sale_banner_text, sale_banner_active, banners, instagram_url from settings where id = 1"
       );
       return rows[0];
     });

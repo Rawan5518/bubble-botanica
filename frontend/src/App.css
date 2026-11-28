@@ -1,4 +1,4 @@
-:root{--cream:#faf6ee;--green:#1f4a3d;--orange:#e8793a;--ink:#2b2a26;--muted:#6f6a5f;--line:#e8e0d0}
+:root{--cream:#f4f3f1;--green:#344C3D;--orange:#D8959B;--ink:#2a362e;--muted:#6c776f;--line:#e4dedb;--peony:#f2d1d4;--mauve:#D8959B;--sage:#829672;--rose:#A0525C}
 *{box-sizing:border-box}
 body{margin:0;background:var(--cream);color:var(--ink);font-family:Arial,Helvetica,sans-serif}
 h1,h2,h3,.logo{font-family:Georgia,"Times New Roman",serif;color:var(--green)}
@@ -115,3 +115,49 @@ form .primary{margin-top:18px}
 .stepper span{min-width:26px;text-align:center;font-weight:bold}
 .buyrow .primary{flex:1;width:auto}
 .lineinfo .remove{align-self:flex-start;padding:0;border:0;background:none;color:#b3261e;font-size:13px;text-decoration:underline}
+.brandtop{text-align:center;padding:22px 5% 8px}
+.brandtop img{width:min(240px,62vw);height:auto;display:inline-block;mix-blend-mode:multiply}
+header{display:flex;align-items:center;gap:12px;padding:10px 5%;background:rgba(244,243,241,.95);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header .search{flex:1;min-width:0}
+.slider{position:relative;max-width:620px;margin:4px auto 24px;padding:0 5%}
+@media (max-width:640px){.slider{padding:0 9%}}
+.track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;border-radius:22px;box-shadow:0 10px 28px rgba(52,76,61,.12)}
+.track::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always}
+.slide img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:var(--peony)}
+.snav{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;padding:0 0 3px;border-radius:50%;border:0;background:rgba(255,255,255,.88);color:var(--green);font-size:26px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.snav.prev{left:calc(5% + 10px)}
+.snav.next{right:calc(5% + 10px)}
+.dots{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:7px}
+.dots button{width:9px;height:9px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.6);cursor:pointer;transition:width .2s}
+.dots button.on{width:22px;border-radius:6px;background:#fff;box-shadow:0 0 4px rgba(0,0,0,.25)}
+@media (hover:none){.snav{display:none}}
+.igpop{position:relative;background:#fff;border-radius:22px;padding:30px 24px 22px;width:min(400px,100%);text-align:center;box-shadow:0 20px 50px rgba(52,76,61,.3)}
+.igclose{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;border:0;background:#f2d1d4;color:#344C3D;font-size:22px;line-height:1;cursor:pointer}
+.igicon{width:76px;height:76px;margin:0 auto 14px;border-radius:50%;background:#f2d1d4;color:#344C3D;display:flex;align-items:center;justify-content:center}
+.igpop small{letter-spacing:3px;font-weight:bold;color:#A0525C;font-size:12px}
+.igpop h3{margin:8px 0 6px;font-size:26px;line-height:1.15}
+.igpop p{margin:0 0 18px;color:#6c776f;line-height:1.5}
+.igvisit{display:block;background:#344C3D;color:#fff;text-decoration:none;font-weight:bold;letter-spacing:1px;padding:14px;border-radius:12px;font-size:14px}
+.iglater{display:block;width:100%;margin-top:10px;background:#fff;color:#6c776f;border:1px solid #e4dedb;border-radius:12px;padding:13px;font-weight:bold;letter-spacing:1px;font-size:14px;cursor:pointer}
+/* ===== Palette ===== */
+body{background:var(--cream);color:var(--ink)}
+.search{border:1px solid #e0d6d4;background:#fff;color:var(--ink)}
+.search:focus{outline:2px solid var(--mauve);outline-offset:1px;border-color:var(--mauve)}
+.sale{background:var(--rose);color:#fff}
+.bagbtn{color:var(--green)}
+.bagcount{background:var(--rose);color:#fff}
+.hero small,.cats small,.optname{color:var(--rose)}
+.price .now{color:var(--rose)}
+.card{border-color:#ece4e2;box-shadow:0 6px 18px rgba(52,76,61,.07)}
+.primary{background:var(--green);color:#fff}
+.primary:hover:not(:disabled){background:#2a3e32}
+.catcard{transition:transform .15s}
+.catcard:hover{transform:translateY(-2px)}
+.catcard.c0{background:var(--peony);color:var(--green)}
+.catcard.c1{background:#dbe3d4;color:var(--green)}
+.catcard.c2{background:var(--green);color:#fff}
+.areaopt.on{border-color:var(--green);background:#eef1ea}
+.lineinfo .remove{color:var(--rose)}
+.card.skel{background:linear-gradient(90deg,#ebe6e4 25%,#f7f4f3 50%,#ebe6e4 75%);background-size:200% 100%}
+footer,.toast{background:var(--green)}

@@ -35,3 +35,20 @@
 .panel .catpick button.on{background:#1f4a3d;color:#fff;border-color:#1f4a3d}
 .adm .newcat input{width:auto;flex:1;min-width:0}
 .panel .newcat button{width:auto;margin:0}
+.bannerbox{background:#fff;border:1px solid #e4dedb;border-radius:14px;padding:16px;margin-top:18px}
+.bannerbox .pri{margin-top:12px;width:100%}
+.bn{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.bnitem{width:150px}
+.bnitem img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block}
+.bnbtns{display:flex;gap:4px;margin-top:4px}
+.bnbtns button{flex:1;padding:6px 0}
+.adm h2,.adm h3{color:#344C3D}
+.adm .pri,.tabs .on{background:#344C3D;border-color:#344C3D;color:#fff}
+.adm .sale{color:#A0525C}
+.panel{background:#f4f3f1}
+.adm label.chk{border-color:#e4dedb}
+.panel .catpick button.on{background:#344C3D;border-color:#344C3D}
+.backup{background:#e8ece4}
+.backup.warn{background:#f2d1d4;color:#7a3a43}
+.order{border-left-color:#D8959B}
+.order.delivered{border-left-color:#829672}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./App.css";
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000";
 
@@ -40,6 +40,7 @@ export default function App() {
   const [formError, setFormError] = useState("");
   const [done, setDone] = useState(null);
   const [photoIdx, setPhotoIdx] = useState(0);
+    const [insta, setInsta] = useState(false);
   const [picked, setPicked] = useState([]);
   const [query, setQuery] = useState("");
 const [cat, setCat] = useState("");
@@ -164,16 +165,44 @@ const photos = selected ? [selected.image_url, ...(selected.extra_images || [])]
     ? products.filter((p) => (p.categories || []).includes(activeCat))
     : products.filter((p) => !(p.categories || []).length);
   const showCats = !q && !activeCat && categories.length > 0;
+    const igUrl = /^https:\/\/([a-z0-9-]+\.)?instagram\.com\//i.test(settings?.instagram_url || "")
+    ? settings.instagram_url
+    : "";
+
+  useEffect(() => {
+    if (!igUrl) return;
+    try {
+      const seen = Number(localStorage.getItem("bb_insta") || 0);
+      if (seen && Date.now() - seen < 7 * 24 * 3600 * 1000) return;
+    } catch {}
+    const t = setTimeout(() => setInsta(true), 1800);
+    return () => clearTimeout(t);
+  }, [igUrl]);
+
+  function closeInsta() {
+    setInsta(false);
+    try { localStorage.setItem("bb_insta", String(Date.now())); } catch {}
+  }
   return (
     <>
+      
+            <div className="brandtop">
+        <img src="/logo.webp" alt="Bubble Botanica" width="240" />
+      </div>
+      
       {settings?.sale_banner_active && settings.sale_banner_text && (
         <div className="sale">{settings.sale_banner_text}</div>
       )}
 
       <header>
-        <div className="logo">
-          Bubble <span>Botanica</span>
-        </div>
+                <input
+          className="search"
+          type="search"
+          dir="auto"
+          placeholder="Search products…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
        <button className="bagbtn" onClick={() => setBagOpen(true)} aria-label="Open bag">
   <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M5 8h14l-1 12H6L5 8z" />
@@ -188,25 +217,13 @@ const photos = selected ? [selected.image_url, ...(selected.extra_images || [])]
         <h1>Nature’s care in every detail</h1>
         <p>Simple care of every part of you.</p>
       </section>
-
+               {!activeCat && !query.trim() && <Slider slides={settings?.banners || []} />}
       {loading && (
   <main className="grid">
     {[0, 1, 2, 3, 4, 5].map((i) => <div className="card skel" key={i} />)}
   </main>
 )}
       {error && <p className="msg">{error}</p>}
-            {!loading && products.length > 0 && (
-        <div className="tools">
-          <input
-            className="search"
-            type="search"
-            dir="auto"
-            placeholder="Search products…"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </div>
-      )}
 
       {!loading && showCats && (
         <section className="cats">
@@ -437,6 +454,27 @@ const photos = selected ? [selected.image_url, ...(selected.extra_images || [])]
           </div>
         </div>
       )}
+          {insta && igUrl && (
+        <div className="overlay" onClick={closeInsta}>
+          <div className="igpop" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+            <button className="igclose" onClick={closeInsta} aria-label="Close">×</button>
+            <div className="igicon">
+              <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="5" />
+                <circle cx="12" cy="12" r="4" />
+                <circle cx="17.2" cy="6.8" r="0.6" fill="currentColor" />
+              </svg>
+            </div>
+            <small>WELCOME</small>
+            <h3>Follow us on Instagram</h3>
+            <p>Get beauty tips, new products and special offers.</p>
+            <a className="igvisit" href={igUrl} target="_blank" rel="noopener noreferrer" onClick={closeInsta}>
+              VISIT OUR PAGE
+            </a>
+            <button className="iglater" onClick={closeInsta}>MAYBE LATER</button>
+          </div>
+        </div>
+      )}
     </>
   );
 }
@@ -448,5 +486,84 @@ function Price({ p }) {
     </span>
   ) : (
     <span className="price"><b>{money(p.price)}</b></span>
+  );
+}
+function Slider({ slides }) {
+  const ref = useRef(null);
+  const pauseUntil = useRef(0);
+  const timer = useRef(null);
+  const [idx, setIdx] = useState(0);
+  const n = slides.length;
+  const loop = n > 1;
+  const items = loop ? [slides[n - 1], ...slides, slides[0]] : slides;
+
+  function jump(el, pos) {
+    el.style.scrollSnapType = "none";
+    el.scrollLeft = pos * el.clientWidth;
+    requestAnimationFrame(() => { el.style.scrollSnapType = ""; });
+  }
+
+  function goTo(pos) {
+    const el = ref.current;
+    if (el) el.scrollTo({ left: pos * el.clientWidth, behavior: "smooth" });
+  }
+
+  useEffect(() => {
+    const el = ref.current;
+    if (el && loop) jump(el, 1);
+    setIdx(0);
+  }, [n]);
+
+  useEffect(() => {
+    if (!loop) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setInterval(() => {
+      const el = ref.current;
+      if (!el || Date.now() < pauseUntil.current) return;
+      goTo(Math.round(el.scrollLeft / el.clientWidth) + 1);
+    }, 5000);
+    return () => clearInterval(t);
+  }, [n]);
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  function onScroll(e) {
+    const el = e.currentTarget;
+    const pos = Math.round(el.scrollLeft / el.clientWidth);
+    setIdx(loop ? (((pos - 1) % n) + n) % n : pos);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      if (!loop) return;
+      const p = Math.round(el.scrollLeft / el.clientWidth);
+      if (p === 0) jump(el, n);
+      else if (p === n + 1) jump(el, 1);
+    }, 120);
+  }
+
+  if (!n) return null;
+  const pause = () => { pauseUntil.current = Date.now() + 6000; };
+
+  return (
+   <section className="slider" onPointerDown={pause} onTouchStart={pause}>
+      <div className="track" ref={ref} onScroll={onScroll}>
+        {items.map((u, i) => (
+          <div className="slide" key={i + u}>
+            <img src={u} alt="" loading={u === slides[0] || u === slides[n - 1] ? "eager" : "lazy"} />
+          </div>
+        ))}
+      </div>
+      {loop && (
+        <div className="dots">
+          {slides.map((u, i) => (
+            <button
+              key={u}
+              className={i === idx ? "on" : ""}
+              onClick={() => { pause(); goTo(i + 1); }}
+              aria-label={"Photo " + (i + 1)}
+            />
+          ))}
+        </div>
+      )}
+    </section>
   );
 }

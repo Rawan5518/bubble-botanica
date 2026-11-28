@@ -66,7 +66,12 @@ export default function Admin() {
       </div>
       {tab === "products" && <Products />}
       {tab === "orders" && <Orders />}
-      {tab === "settings" && <Settings />}
+            {tab === "settings" && (
+        <>
+          <Settings />
+          <Banners />
+        </>
+      )}
     </div>
   );
 }
@@ -326,11 +331,89 @@ function Settings() {
 <input type="number" step="0.01" min="0" value={s.delivery_fee} onChange={(e) => setS({ ...s, delivery_fee: e.target.value })} />
       <label>WhatsApp number (country code, digits only, e.g. 9613123456)</label>
       <input value={s.whatsapp_number} onChange={(e) => setS({ ...s, whatsapp_number: e.target.value })} />
+            <label>Instagram page link (used in the welcome pop-up; leave empty to hide the pop-up)</label>
+      <input value={s.instagram_url ?? ""} onChange={(e) => setS({ ...s, instagram_url: e.target.value })} placeholder="https://instagram.com/yourpage" />
       <label>Sale banner text (shown at the top of the store)</label>
       <input value={s.sale_banner_text ?? ""} onChange={(e) => setS({ ...s, sale_banner_text: e.target.value })} placeholder="e.g. November Sale – $7 on everything" />
       <label className="chk"><span>Show the banner</span><input type="checkbox" checked={!!s.sale_banner_active} onChange={(e) => setS({ ...s, sale_banner_active: e.target.checked })} /></label>
       {msg && <p className={msg.startsWith("Saved") ? "ok" : "err"}>{msg}</p>}
       <button className="pri">Save settings</button>
     </form>
+  );
+}
+function Banners() {
+  const [urls, setUrls] = useState(null);
+  const [files, setFiles] = useState([]);
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const load = () => api("/settings").then((s) => setUrls(s.banners || [])).catch((e) => setMsg(e.message));
+  useEffect(() => { load(); }, []);
+
+  const move = (i, d) => {
+    const j = i + d;
+    if (j < 0 || j >= urls.length) return;
+    const a = [...urls];
+    [a[i], a[j]] = [a[j], a[i]];
+    setUrls(a);
+  };
+
+  async function save() {
+    setMsg("");
+    setBusy(true);
+    try {
+      const fd = new FormData();
+      fd.append("keep", JSON.stringify(urls));
+      files.forEach((f) => fd.append("new", f));
+      const r = await api("/banners", { method: "PUT", body: fd });
+      setUrls(r.banners);
+      setFiles([]);
+      setMsg("Saved ✓");
+    } catch (x) {
+      setMsg(x.message);
+    }
+    setBusy(false);
+  }
+
+  if (!urls) return <p>{msg || "Loading…"}</p>;
+  return (
+    <div className="bannerbox">
+      <h3>Home page slider photos</h3>
+      <p><small>They slide by themselves on the home page, and customers can swipe them. Best size: wide photos (16:9). JPG, PNG or WebP, up to 5 MB each, maximum 8.</small></p>
+      <div className="bn">
+        {urls.map((u, i) => (
+          <div className="bnitem" key={u}>
+            <img src={u + "?s=t"} alt="" />
+            <div className="bnbtns">
+              <button type="button" onClick={() => move(i, -1)}>←</button>
+              <button type="button" onClick={() => move(i, 1)}>→</button>
+              <button type="button" onClick={() => setUrls(urls.filter((x) => x !== u))}>×</button>
+            </div>
+          </div>
+        ))}
+        {files.map((f, i) => (
+          <div className="bnitem" key={"n" + i}>
+            <img src={URL.createObjectURL(f)} alt="" />
+            <div className="bnbtns">
+              <button type="button" onClick={() => setFiles(files.filter((_, k) => k !== i))}>× new</button>
+            </div>
+          </div>
+        ))}
+      </div>
+      <input
+        type="file"
+        multiple
+        accept="image/jpeg,image/png,image/webp"
+        onChange={(e) => {
+          const add = Array.from(e.target.files);
+          setFiles([...files, ...add].slice(0, 8 - urls.length));
+          e.target.value = "";
+        }}
+      />
+      {msg && <p className={msg.startsWith("Saved") ? "ok" : "err"}>{msg}</p>}
+      <button type="button" className="pri" onClick={save} disabled={busy}>
+        {busy ? "Saving…" : "Save slider photos"}
+      </button>
+    </div>
   );
 }

@@ -329,7 +329,7 @@ module.exports = function (pool, onChange = () => {}) {
     })
   );
 
-   router.put(
+     router.put(
     "/settings",
     h(async (req, res) => {
       const fee = Number(req.body.delivery_fee);
@@ -341,14 +341,66 @@ module.exports = function (pool, onChange = () => {}) {
       if (wa.length < 8 || wa.length > 15) {
         throw new Error("WhatsApp number must include the country code, digits only");
       }
+      let ig = String(req.body.instagram_url || "").trim();
+      if (ig) {
+        if (ig.startsWith("@")) ig = "https://instagram.com/" + ig.slice(1);
+        if (!/^https?:\/\//i.test(ig)) ig = "https://" + ig;
+        let u;
+        try {
+          u = new URL(ig);
+        } catch {
+          throw new Error("Instagram link is not valid");
+        }
+        if (!/(^|\.)instagram\.com$/i.test(u.hostname)) {
+          throw new Error("The link must be an instagram.com page");
+        }
+        u.protocol = "https:";
+        ig = u.href.slice(0, 300);
+      } else {
+        ig = null;
+      }
       const banner = (req.body.sale_banner_text || "").trim() || null;
       const active = req.body.sale_banner_active === true && !!banner;
       const { rows } = await pool.query(
-        `update settings set delivery_fee=$1, delivery_fee_beirut=$2, whatsapp_number=$3, sale_banner_text=$4, sale_banner_active=$5
+        `update settings set delivery_fee=$1, delivery_fee_beirut=$2, whatsapp_number=$3,
+           sale_banner_text=$4, sale_banner_active=$5, instagram_url=$6
          where id = 1 returning *`,
-        [fee, feeB, wa, banner, active]
+        [fee, feeB, wa, banner, active, ig]
       );
       res.json(rows[0]);
+    })
+  );
+
+  // ---------- SLIDER PHOTOS (the sliding photos on the home page) ----------
+  router.put(
+    "/banners",
+    upload.array("new", 8),
+    h(async (req, res) => {
+      const { rows } = await pool.query("select banners from settings where id = 1");
+      const current = rows[0].banners || [];
+      const keep = urlList(req.body.keep).filter((u) => current.includes(u));
+      const files = req.files || [];
+      if (keep.length + files.length > 8) throw new Error("Maximum 8 slider photos");
+
+      const uploaded = [];
+      try {
+        const added = [];
+        for (const f of files) {
+          const u = await saveImage(f);
+          uploaded.push(u);
+          added.push(u);
+        }
+        const banners = [...keep, ...added];
+        const r = await pool.query(
+          "update settings set banners = $1 where id = 1 returning banners",
+          [banners]
+        );
+        for (const u of current) if (!keep.includes(u)) await removeImage(u);
+        res.json({ banners: r.rows[0].banners });
+      } catch (e) {
+        for (const u of uploaded) await removeImage(u);
+        throw e;
+      }
     })
   );
 
