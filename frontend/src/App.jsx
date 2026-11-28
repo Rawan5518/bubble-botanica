@@ -5,6 +5,14 @@ const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000";
 const money = (n) => "$" + Number(n).toFixed(2);
 const unit = (p) => Number(p.sale_price ?? p.price);
 const thumb = (u) => (u && u.startsWith("/api/images/") ? `${API_URL}${u}?s=t` : u);
+const norm = (s) =>
+  String(s || "")
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u064B-\u065F\u0670\u0640\u0300-\u036f]/g, "")
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه");
 const emptyForm = { name: "", phone: "", address: "", notes: "" };
 
 async function getJson(url, tries = 4) {
@@ -33,6 +41,8 @@ export default function App() {
   const [done, setDone] = useState(null);
   const [photoIdx, setPhotoIdx] = useState(0);
   const [picked, setPicked] = useState([]);
+  const [query, setQuery] = useState("");
+const [cat, setCat] = useState("");
 
   useEffect(() => {
   let hadCache = false;
@@ -136,6 +146,14 @@ getJson("/api/settings"),
     setDone(null);
   }
 const photos = selected ? [selected.image_url, ...(selected.extra_images || [])] : [];
+  const categories = [...new Set(products.map((p) => p.category).filter(Boolean))];
+  const activeCat = categories.includes(cat) ? cat : "";
+  const q = norm(query.trim());
+  const shown = products.filter(
+    (p) =>
+      (!activeCat || p.category === activeCat) &&
+      (!q || norm([p.name, p.description, p.category, ...(p.options || [])].join(" ")).includes(q))
+  );
   return (
     <>
       {settings?.sale_banner_active && settings.sale_banner_text && (
@@ -163,9 +181,28 @@ const photos = selected ? [selected.image_url, ...(selected.extra_images || [])]
   </main>
 )}
       {error && <p className="msg">{error}</p>}
-
+      {!loading && products.length > 0 && (
+        <div className="tools">
+          <input
+            className="search"
+            type="search"
+            dir="auto"
+            placeholder="Search products…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          {categories.length > 0 && (
+            <div className="chips">
+              <button className={!activeCat ? "on" : ""} onClick={() => setCat("")}>All</button>
+              {categories.map((c) => (
+                <button key={c} className={activeCat === c ? "on" : ""} onClick={() => setCat(c)}>{c}</button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     <main className="grid">
-        {products.map((p) => {
+        {shown.map((p) => {
           const secondPhoto = p.extra_images?.[0];
           return (
             <div className="card" key={p.id} onClick={() => { setSelected(p); setPhotoIdx(0); setPicked([]); }}>
@@ -184,6 +221,9 @@ const photos = selected ? [selected.image_url, ...(selected.extra_images || [])]
           );
         })}
       </main>
+            {!loading && products.length > 0 && shown.length === 0 && (
+        <p className="msg">No products found.</p>
+      )}
 
       <section className="perks">
         <div className="perks-grid">

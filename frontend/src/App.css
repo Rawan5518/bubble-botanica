@@ -84,3 +84,8 @@ form .primary{margin-top:18px}
 .opt{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-top:8px;cursor:pointer;background:#fff}
 .opt input{width:20px;height:20px;accent-color:var(--green);flex:none;margin:0}
 .optname{color:var(--orange);font-size:14px}
+.tools{max-width:1100px;margin:0 auto;padding:0 5%}
+.search{width:100%;padding:13px 18px;border:1px solid var(--line);border-radius:30px;background:#fff;font:16px Arial,sans-serif}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px}
+.chips button{flex:none;padding:8px 16px;border:1px solid var(--line);background:#fff;border-radius:30px;color:var(--green);white-space:nowrap}
+.chips button.on{background:var(--green);color:#fff;border-color:var(--green)}

@@ -152,6 +152,7 @@ module.exports = function (pool, onChange = () => {}) {
       is_visible: b.is_visible !== "false",
       sort_order: Number.parseInt(b.sort_order) || 0,
             options: parseOptions(b.options),
+                  category: b.category && b.category.trim() ? b.category.trim().slice(0, 40) : null,
     };
   }
 
@@ -199,10 +200,10 @@ module.exports = function (pool, onChange = () => {}) {
           uploaded.push(u);
           extra.push(u);
         }
-                const { rows } = await pool.query(
-          `insert into products (name, description, price, sale_price, image_url, extra_images, in_stock, is_visible, sort_order, options)
-           values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning *`,
-          [p.name, p.description, p.price, p.sale_price, imageUrl, extra, p.in_stock, p.is_visible, p.sort_order, p.options]
+                        const { rows } = await pool.query(
+          `insert into products (name, description, price, sale_price, image_url, extra_images, in_stock, is_visible, sort_order, options, category)
+           values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) returning *`,
+          [p.name, p.description, p.price, p.sale_price, imageUrl, extra, p.in_stock, p.is_visible, p.sort_order, p.options, p.category]
         );
         res.json(rows[0]);
       } catch (e) {
@@ -243,11 +244,11 @@ module.exports = function (pool, onChange = () => {}) {
           uploaded.push(u);
           extra.push(u);
         }
-                const { rows } = await pool.query(
+                        const { rows } = await pool.query(
           `update products set name=$1, description=$2, price=$3, sale_price=$4,
-             image_url=$5, extra_images=$6, in_stock=$7, is_visible=$8, sort_order=$9, options=$10
-           where id=$11 returning *`,
-          [p.name, p.description, p.price, p.sale_price, imageUrl, extra, p.in_stock, p.is_visible, p.sort_order, p.options, req.params.id]
+             image_url=$5, extra_images=$6, in_stock=$7, is_visible=$8, sort_order=$9, options=$10, category=$11
+           where id=$12 returning *`,
+          [p.name, p.description, p.price, p.sale_price, imageUrl, extra, p.in_stock, p.is_visible, p.sort_order, p.options, p.category, req.params.id]
         );
         if (newMain) await removeImage(oldMain);
         for (const u of oldExtra) if (!keep.includes(u)) await removeImage(u);

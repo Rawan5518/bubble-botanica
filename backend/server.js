@@ -45,7 +45,7 @@ app.get("/api/products", async (req, res) => {
   try {
     const list = await cached("products", 60000, async () => {
       const { rows } = await pool.query(
-        `select id, name, description, price, sale_price, image_url, extra_images, options, in_stock
+       `select id, name, description, price, sale_price, image_url, extra_images, options, category, in_stock
          from products
          where is_visible = true
          order by sort_order asc, created_at asc`

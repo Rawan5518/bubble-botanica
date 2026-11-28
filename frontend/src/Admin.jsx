@@ -99,7 +99,7 @@ function Login({ onDone }) {
   );
 }
 
-const blank = { name: "", description: "", price: "", sale_price: "", in_stock: true, is_visible: true, extra_images: [], options: [] };
+const blank = { name: "", description: "", price: "", sale_price: "", in_stock: true, is_visible: true, extra_images: [], options: [], category: "" };
 
 function Products() {
   const [list, setList] = useState([]);
@@ -116,7 +116,7 @@ function Products() {
     setFile(null);
     setExtraFiles([]);
     setMsg("");
-    setForm(p ? { ...p, sale_price: p.sale_price ?? "", description: p.description ?? "", extra_images: p.extra_images || [], options: p.options || [] } : { ...blank });
+    setForm(p ? { ...p, sale_price: p.sale_price ?? "", description: p.description ?? "", extra_images: p.extra_images || [], options: p.options || [], category: p.category ?? "" } : { ...blank });
   }
 
   async function save(e) {
@@ -125,7 +125,7 @@ function Products() {
     setBusy(true);
     try {
       const fd = new FormData();
-      ["name", "description", "price", "sale_price"].forEach((k) => fd.append(k, form[k] ?? ""));
+     ["name", "description", "price", "sale_price", "category"].forEach((k) => fd.append(k, form[k] ?? ""));
       fd.append("in_stock", String(form.in_stock));
       fd.append("is_visible", String(form.is_visible));
       if (file) fd.append("image", file);
@@ -207,6 +207,11 @@ function Products() {
               }}
             />
             <label>Name *</label>
+            <label>Category (optional) – pick one or type a new one. Leave empty if you don't use categories.</label>
+<input list="cats" value={form.category ?? ""} onChange={(e) => set("category", e.target.value)} placeholder="e.g. Hair Care" />
+<datalist id="cats">
+  {[...new Set(list.map((p) => p.category).filter(Boolean))].map((c) => <option key={c} value={c} />)}
+</datalist>
             <input value={form.name} onChange={(e) => set("name", e.target.value)} required />
             <label>Price ($) *</label>
             <input type="number" step="0.01" min="0" value={form.price} onChange={(e) => set("price", e.target.value)} required />
