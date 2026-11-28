@@ -267,21 +267,9 @@ const photos = selected ? [selected.image_url, ...(selected.extra_images || [])]
                 </div>
               )}
               <div className="bigprice"><Price p={selected} /></div>
-                            {selected.options?.length > 0 && (
+                                  {selected.options?.length > 0 && (
                 <div className="opts">
-                  <b>Choose your option</b>
-                  {selected.options.map((o) => (
-                    <label className="opt" key={o}>
-                      <input
-                        type="checkbox"
-                        checked={picked.includes(o)}
-                        onChange={(e) =>
-                          setPicked(e.target.checked ? [...picked, o] : picked.filter((x) => x !== o))
-                        }
-                      />
-                      <span dir="auto">{o}</span>
-                    </label>
-                  ))}
+                  ...
                 </div>
               )}
             </div>
