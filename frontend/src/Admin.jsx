@@ -148,6 +148,19 @@ fd.append("categories", JSON.stringify(form.categories || []));
     setBusy(false);
   }
 
+    async function reorder(i, j) {
+    if (j < 0 || j >= list.length || i === j) return;
+    const a = [...list];
+    const [item] = a.splice(i, 1);
+    a.splice(j, 0, item);
+    setList(a);
+    try {
+      await api("/products-order", json("PUT", { ids: a.map((p) => p.id) }));
+    } catch (x) {
+      setMsg(x.message);
+      load();
+    }
+  }
   async function remove(p) {
     if (!window.confirm(`Delete "${p.name}"? This cannot be undone.`)) return;
     try {
@@ -164,8 +177,13 @@ fd.append("categories", JSON.stringify(form.categories || []));
     <div>
       <button className="pri" onClick={() => open(null)}>+ Add product</button>
       {msg && !form && <p className="err">{msg}</p>}
-      {list.map((p) => (
+            {list.map((p, i) => (
         <div className="row" key={p.id}>
+          <div className="mv">
+            <button onClick={() => reorder(i, 0)} disabled={i === 0} aria-label="Move to the top">Top</button>
+            <button onClick={() => reorder(i, i - 1)} disabled={i === 0} aria-label="Move up">↑</button>
+            <button onClick={() => reorder(i, i + 1)} disabled={i === list.length - 1} aria-label="Move down">↓</button>
+          </div>
           <img src={thumbSrc(p.image_url)} alt="" />
           <div className="grow">
             <b>{p.name}</b>

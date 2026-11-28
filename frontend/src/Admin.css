@@ -52,3 +52,6 @@
 .backup.warn{background:#f2d1d4;color:#7a3a43}
 .order{border-left-color:#D8959B}
 .order.delivered{border-left-color:#829672}
+.mv{display:flex;flex-direction:column;gap:4px}
+.adm .mv button{padding:5px 0;width:44px;font-size:13px;line-height:1}
+.adm .mv button:disabled{opacity:.35;cursor:default}

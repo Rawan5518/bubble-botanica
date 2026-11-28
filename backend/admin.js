@@ -210,10 +210,10 @@ module.exports = function (pool, onChange = () => {}) {
           uploaded.push(u);
           extra.push(u);
         }
-                              const { rows } = await pool.query(
+                  const { rows } = await pool.query(
           `insert into products (name, description, price, sale_price, image_url, extra_images, in_stock, is_visible, sort_order, options, categories)
-           values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) returning *`,
-          [p.name, p.description, p.price, p.sale_price, imageUrl, extra, p.in_stock, p.is_visible, p.sort_order, p.options, p.categories]
+           values ($1,$2,$3,$4,$5,$6,$7,$8,(select coalesce(max(sort_order), -1) + 1 from products),$9,$10) returning *`,
+          [p.name, p.description, p.price, p.sale_price, imageUrl, extra, p.in_stock, p.is_visible, p.options, p.categories]
         );
         res.json(rows[0]);
       } catch (e) {
@@ -253,12 +253,12 @@ module.exports = function (pool, onChange = () => {}) {
           const u = await saveImage(f);
           uploaded.push(u);
           extra.push(u);
-        }
-                                const { rows } = await pool.query(
+        }        
+        const { rows } = await pool.query(
           `update products set name=$1, description=$2, price=$3, sale_price=$4,
-             image_url=$5, extra_images=$6, in_stock=$7, is_visible=$8, sort_order=$9, options=$10, categories=$11
-           where id=$12 returning *`,
-          [p.name, p.description, p.price, p.sale_price, imageUrl, extra, p.in_stock, p.is_visible, p.sort_order, p.options, p.categories, req.params.id]
+             image_url=$5, extra_images=$6, in_stock=$7, is_visible=$8, options=$9, categories=$10
+           where id=$11 returning *`,
+          [p.name, p.description, p.price, p.sale_price, imageUrl, extra, p.in_stock, p.is_visible, p.options, p.categories, req.params.id]
         );
         if (newMain) await removeImage(oldMain);
         for (const u of oldExtra) if (!keep.includes(u)) await removeImage(u);
@@ -283,7 +283,23 @@ module.exports = function (pool, onChange = () => {}) {
       res.json({ ok: true });
     })
   );
-
+  // ---------- PRODUCT ORDER (which product comes first) ----------
+  router.put(
+    "/products-order",
+    h(async (req, res) => {
+      const ids = Array.isArray(req.body.ids) ? req.body.ids.map(String) : [];
+      if (!ids.length || ids.length > 500 || !ids.every((id) => /^[0-9a-f-]{36}$/i.test(id))) {
+        throw new Error("Invalid order");
+      }
+      await pool.query(
+        `update products p set sort_order = v.pos
+         from unnest($1::uuid[]) with ordinality as v(id, pos)
+         where p.id = v.id`,
+        [ids]
+      );
+      res.json({ ok: true });
+    })
+  );
   // ---------- ORDERS ----------
   router.get(
     "/orders",
