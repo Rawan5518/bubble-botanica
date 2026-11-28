@@ -99,7 +99,7 @@ function Login({ onDone }) {
   );
 }
 
-const blank = { name: "", description: "", price: "", sale_price: "", in_stock: true, is_visible: true, extra_images: [] };
+const blank = { name: "", description: "", price: "", sale_price: "", in_stock: true, is_visible: true, extra_images: [], options: [] };
 
 function Products() {
   const [list, setList] = useState([]);
@@ -116,7 +116,7 @@ function Products() {
     setFile(null);
     setExtraFiles([]);
     setMsg("");
-    setForm(p ? { ...p, sale_price: p.sale_price ?? "", description: p.description ?? "", extra_images: p.extra_images || [] } : { ...blank });
+    setForm(p ? { ...p, sale_price: p.sale_price ?? "", description: p.description ?? "", extra_images: p.extra_images || [], options: p.options || [] } : { ...blank });
   }
 
   async function save(e) {
@@ -130,6 +130,7 @@ function Products() {
       fd.append("is_visible", String(form.is_visible));
       if (file) fd.append("image", file);
       fd.append("keep_extra", JSON.stringify(form.extra_images || []));
+      fd.append("options", JSON.stringify((form.options || []).map((s) => s.trim()).filter(Boolean)));
       extraFiles.forEach((f) => fd.append("extra", f));
       await api(form.id ? "/products/" + form.id : "/products", { method: form.id ? "PUT" : "POST", body: fd });
       setForm(null);
@@ -213,6 +214,13 @@ function Products() {
             <input type="number" step="0.01" min="0" value={form.sale_price} onChange={(e) => set("sale_price", e.target.value)} />
             <label>Description (optional)</label>
             <textarea value={form.description} onChange={(e) => set("description", e.target.value)} />
+              <label>Options (optional) – one per line. Customers tick what they want.</label>
+<textarea
+  dir="auto"
+  placeholder={"Sweet almond oil\nJojoba oil\nWild rose oil"}
+  value={(form.options || []).join("\n")}
+  onChange={(e) => set("options", e.target.value.split("\n"))}
+/>
             <label className="chk"><span>In stock</span><input type="checkbox" checked={form.in_stock} onChange={(e) => set("in_stock", e.target.checked)} /></label>
             <label className="chk"><span>Show in store</span><input type="checkbox" checked={form.is_visible} onChange={(e) => set("is_visible", e.target.checked)} /></label>
             {msg && <p className="err">{msg}</p>}

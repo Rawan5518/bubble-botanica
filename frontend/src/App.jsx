@@ -32,6 +32,7 @@ export default function App() {
   const [formError, setFormError] = useState("");
   const [done, setDone] = useState(null);
   const [photoIdx, setPhotoIdx] = useState(0);
+  const [picked, setPicked] = useState([]);
 
   useEffect(() => {
   let hadCache = false;
@@ -63,25 +64,31 @@ getJson("/api/settings"),
   const delivery = Number(settings?.delivery_fee ?? 5);
   const total = subtotal + delivery;
 
-  function addToBag(p) {
-    setBag((prev) =>
-      prev.some((b) => b.product.id === p.id)
-        ? prev.map((b) => (b.product.id === p.id ? { ...b, qty: b.qty + 1 } : b))
-        : [...prev, { product: p, qty: 1 }]
-    );
+    function addToBag(p) {
+    const opts = p.options?.length ? picked : [null];
+    if (!opts.length) return;
+    setBag((prev) => {
+      const next = [...prev];
+      for (const option of opts) {
+        const key = p.id + "|" + (option ?? "");
+        const i = next.findIndex((b) => b.key === key);
+        if (i >= 0) next[i] = { ...next[i], qty: next[i].qty + 1 };
+        else next.push({ key, product: p, option, qty: 1 });
+      }
+      return next;
+    });
     setSelected(null);
     setToast(true);
     setTimeout(() => setToast(false), 1500);
   }
 
-  function changeQty(id, d) {
+  function changeQty(key, d) {
     setBag((prev) =>
       prev
-        .map((b) => (b.product.id === id ? { ...b, qty: b.qty + d } : b))
+        .map((b) => (b.key === key ? { ...b, qty: b.qty + d } : b))
         .filter((b) => b.qty > 0)
     );
   }
-
   async function placeOrder(e) {
     e.preventDefault();
     setFormError("");
@@ -96,7 +103,7 @@ getJson("/api/settings"),
           phone: form.phone,
           address: form.address,
           notes: form.notes,
-          items: bag.map((b) => ({ product_id: b.product.id, quantity: b.qty })),
+        items: bag.map((b) => ({ product_id: b.product.id, option: b.option, quantity: b.qty })),
         }),
       });
       const data = await res.json();
@@ -161,7 +168,7 @@ const photos = selected ? [selected.image_url, ...(selected.extra_images || [])]
         {products.map((p) => {
           const secondPhoto = p.extra_images?.[0];
           return (
-            <div className="card" key={p.id} onClick={() => { setSelected(p); setPhotoIdx(0); }}>
+            <div className="card" key={p.id} onClick={() => { setSelected(p); setPhotoIdx(0); setPicked([]); }}>
               <div className={"imgwrap" + (secondPhoto ? " stacked" : "") + (p.in_stock ? "" : " soldout")}>
                 {secondPhoto && (
                   <img className="img-back" src={thumb(secondPhoto)} alt="" loading="lazy" />
@@ -242,14 +249,41 @@ const photos = selected ? [selected.image_url, ...(selected.extra_images || [])]
             <div className="modalbody">
               <h2>{selected.name}</h2>
               {selected.description && <p className="desc">{selected.description}</p>}
+                            {selected.options?.length > 0 && (
+                <div className="opts">
+                  <b>Choose your option</b>
+                  {selected.options.map((o) => (
+                    <label className="opt" key={o}>
+                      <input
+                        type="checkbox"
+                        checked={picked.includes(o)}
+                        onChange={(e) =>
+                          setPicked(e.target.checked ? [...picked, o] : picked.filter((x) => x !== o))
+                        }
+                      />
+                      <span dir="auto">{o}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
               <div className="bigprice"><Price p={selected} /></div>
-              <button
-                className="primary"
-                disabled={!selected.in_stock}
-                onClick={() => addToBag(selected)}
-              >
-                {selected.in_stock ? "Add to Bag" : "Sold out"}
-              </button>
+                            {selected.options?.length > 0 && (
+                <div className="opts">
+                  <b>Choose your option</b>
+                  {selected.options.map((o) => (
+                    <label className="opt" key={o}>
+                      <input
+                        type="checkbox"
+                        checked={picked.includes(o)}
+                        onChange={(e) =>
+                          setPicked(e.target.checked ? [...picked, o] : picked.filter((x) => x !== o))
+                        }
+                      />
+                      <span dir="auto">{o}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -273,17 +307,18 @@ const photos = selected ? [selected.image_url, ...(selected.extra_images || [])]
               <p className="msg">Your bag is empty.</p>
             ) : (
               <>
-                {bag.map(({ product, qty }) => (
-                  <div className="line" key={product.id}>
+                              {bag.map(({ key, product, option, qty }) => (
+                  <div className="line" key={key}>
                     <img src={thumb(product.image_url)} alt="" />
                     <div className="lineinfo">
                       <b>{product.name}</b>
+                      {option && <span className="optname" dir="auto">{option}</span>}
                       <span>{money(unit(product))}</span>
                       <div className="qty">
-                        <button onClick={() => changeQty(product.id, -1)}>−</button>
+                        <button onClick={() => changeQty(key, -1)}>−</button>
                         <span>{qty}</span>
-                        <button onClick={() => changeQty(product.id, 1)}>+</button>
-                        <button className="remove" onClick={() => changeQty(product.id, -qty)}>
+                        <button onClick={() => changeQty(key, 1)}>+</button>
+                        <button className="remove" onClick={() => changeQty(key, -qty)}>
                           Remove
                         </button>
                       </div>

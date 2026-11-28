@@ -45,7 +45,7 @@ app.get("/api/products", async (req, res) => {
   try {
     const list = await cached("products", 60000, async () => {
       const { rows } = await pool.query(
-        `select id, name, description, price, sale_price, image_url, extra_images, in_stock
+        `select id, name, description, price, sale_price, image_url, extra_images, options, in_stock
          from products
          where is_visible = true
          order by sort_order asc, created_at asc`
@@ -96,7 +96,7 @@ app.post("/api/orders", async (req, res) => {
     // Prices come from the DATABASE, never from the browser
     const ids = items.map((i) => i.product_id);
     const { rows: products } = await client.query(
-      `select id, name, price, sale_price, in_stock
+      `select id, name, price, sale_price, in_stock, options
        from products where id = any($1::uuid[]) and is_visible = true`,
       [ids]
     );
@@ -109,10 +109,14 @@ app.post("/api/orders", async (req, res) => {
       if (!p || !Number.isInteger(qty) || qty < 1 || qty > 99) {
         throw new Error("Invalid item in bag");
       }
-      if (!p.in_stock) throw new Error(`${p.name} is out of stock`);
+            if (!p.in_stock) throw new Error(`${p.name} is out of stock`);
+      const opt = item.option ? String(item.option) : null;
+      const opts = p.options || [];
+      if (opts.length && !opts.includes(opt)) throw new Error(`Please choose an option for ${p.name}`);
+      if (!opts.length && opt) throw new Error("Invalid option");
       const unitPrice = Number(p.sale_price ?? p.price);
       subtotal += unitPrice * qty;
-      lines.push({ product_id: p.id, name: p.name, unitPrice, qty });
+      lines.push({ product_id: p.id, name: opt ? `${p.name} – ${opt}` : p.name, unitPrice, qty });
     }
 
     const { rows: s } = await client.query("select delivery_fee from settings where id = 1");

@@ -122,6 +122,16 @@ module.exports = function (pool, onChange = () => {}) {
     if (m) await pool.query("delete from images where id = $1", [m[1]]);
   }
 
+    function parseOptions(v) {
+    try {
+      const a = JSON.parse(v || "[]");
+      if (!Array.isArray(a)) return [];
+      return [...new Set(a.map((x) => String(x).trim().slice(0, 80)).filter(Boolean))].slice(0, 20);
+    } catch {
+      return [];
+    }
+  }
+
   function parseProduct(b) {
     if (!b.name || !b.name.trim()) throw new Error("Name is required");
     const price = Number(b.price);
@@ -141,6 +151,7 @@ module.exports = function (pool, onChange = () => {}) {
       in_stock: b.in_stock !== "false",
       is_visible: b.is_visible !== "false",
       sort_order: Number.parseInt(b.sort_order) || 0,
+            options: parseOptions(b.options),
     };
   }
 
@@ -188,10 +199,10 @@ module.exports = function (pool, onChange = () => {}) {
           uploaded.push(u);
           extra.push(u);
         }
-        const { rows } = await pool.query(
-          `insert into products (name, description, price, sale_price, image_url, extra_images, in_stock, is_visible, sort_order)
-           values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning *`,
-          [p.name, p.description, p.price, p.sale_price, imageUrl, extra, p.in_stock, p.is_visible, p.sort_order]
+                const { rows } = await pool.query(
+          `insert into products (name, description, price, sale_price, image_url, extra_images, in_stock, is_visible, sort_order, options)
+           values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning *`,
+          [p.name, p.description, p.price, p.sale_price, imageUrl, extra, p.in_stock, p.is_visible, p.sort_order, p.options]
         );
         res.json(rows[0]);
       } catch (e) {
@@ -232,11 +243,11 @@ module.exports = function (pool, onChange = () => {}) {
           uploaded.push(u);
           extra.push(u);
         }
-        const { rows } = await pool.query(
+                const { rows } = await pool.query(
           `update products set name=$1, description=$2, price=$3, sale_price=$4,
-             image_url=$5, extra_images=$6, in_stock=$7, is_visible=$8, sort_order=$9
-           where id=$10 returning *`,
-          [p.name, p.description, p.price, p.sale_price, imageUrl, extra, p.in_stock, p.is_visible, p.sort_order, req.params.id]
+             image_url=$5, extra_images=$6, in_stock=$7, is_visible=$8, sort_order=$9, options=$10
+           where id=$11 returning *`,
+          [p.name, p.description, p.price, p.sale_price, imageUrl, extra, p.in_stock, p.is_visible, p.sort_order, p.options, req.params.id]
         );
         if (newMain) await removeImage(oldMain);
         for (const u of oldExtra) if (!keep.includes(u)) await removeImage(u);
