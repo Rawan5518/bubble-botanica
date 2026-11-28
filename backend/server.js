@@ -48,7 +48,7 @@ app.get("/api/products", async (req, res) => {
         `select id, name, description, price, sale_price, image_url, extra_images, in_stock
          from products
          where is_visible = true
-         order by sort_order asc, created_at desc`
+         order by sort_order asc, created_at asc`
       );
       return rows;
     });
