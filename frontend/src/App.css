@@ -101,3 +101,6 @@ form .primary{margin-top:18px}
 .catbar{max-width:1100px;margin:0 auto;padding:20px 5% 0;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .catbar h2{margin:0}
 .catbar button{padding:9px 16px;border:1px solid var(--line);background:#fff;border-radius:30px;color:var(--green);cursor:pointer}
+.modal{max-height:82vh;max-height:82dvh}
+.modal .imgwrap img{max-height:48vh;max-height:48dvh;object-fit:contain;background:#f4f1ea}
+.modalbody .primary{position:sticky;bottom:0;box-shadow:0 -10px 14px #fff}
