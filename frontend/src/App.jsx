@@ -269,7 +269,7 @@ const photos = selected ? [selected.image_url, ...(selected.extra_images || [])]
               <div className="bigprice"><Price p={selected} /></div>
                                   {selected.options?.length > 0 && (
                 <div className="opts">
-                  ...
+  
                 </div>
               )}
             </div>
