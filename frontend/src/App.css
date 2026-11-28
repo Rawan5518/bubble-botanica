@@ -107,3 +107,11 @@ form .primary{margin-top:18px}
 .areaopt.on{border-color:var(--green);background:#eef3ea}
 .areaopt input{width:20px;height:20px;accent-color:var(--green);margin:0;flex:none}
 .areaopt span:nth-of-type(2){margin-left:auto;font-weight:bold}
+.buyrow{position:sticky;bottom:0;display:flex;gap:10px;align-items:center;background:#fff;padding:8px 0 2px;box-shadow:0 -10px 14px #fff}
+.bagbtn{position:relative;background:none;border:0;border-radius:0;color:var(--green);padding:6px;display:flex;align-items:center}
+.bagcount{position:absolute;top:-4px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--orange);color:#fff;font:bold 12px Arial,sans-serif;display:flex;align-items:center;justify-content:center}
+.stepper{display:flex;align-items:center;flex:none;border:1px solid var(--line);border-radius:30px;background:#fff}
+.stepper button{width:40px;height:46px;border:0;background:none;font-size:22px;color:var(--green)}
+.stepper span{min-width:26px;text-align:center;font-weight:bold}
+.buyrow .primary{flex:1;width:auto}
+.lineinfo .remove{align-self:flex-start;padding:0;border:0;background:none;color:#b3261e;font-size:13px;text-decoration:underline}

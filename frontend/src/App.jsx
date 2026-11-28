@@ -44,6 +44,7 @@ export default function App() {
   const [query, setQuery] = useState("");
 const [cat, setCat] = useState("");
 const [area, setArea] = useState("");
+const [qtyPick, setQtyPick] = useState(1);
 
   useEffect(() => {
   let hadCache = false;
@@ -77,7 +78,7 @@ getJson("/api/settings"),
   const delivery = area === "beirut" ? feeBeirut : area === "other" ? feeOther : 0;
   const total = subtotal + delivery;
 
-    function addToBag(p) {
+      function addToBag(p) {
     const opts = p.options?.length ? picked : [null];
     if (!opts.length) return;
     setBag((prev) => {
@@ -85,8 +86,8 @@ getJson("/api/settings"),
       for (const option of opts) {
         const key = p.id + "|" + (option ?? "");
         const i = next.findIndex((b) => b.key === key);
-        if (i >= 0) next[i] = { ...next[i], qty: next[i].qty + 1 };
-        else next.push({ key, product: p, option, qty: 1 });
+        if (i >= 0) next[i] = { ...next[i], qty: Math.min(99, next[i].qty + qtyPick) };
+        else next.push({ key, product: p, option, qty: qtyPick });
       }
       return next;
     });
@@ -128,7 +129,7 @@ getJson("/api/settings"),
         .map((i) => `- ${i.name} x${i.quantity} = ${money(i.unit_price * i.quantity)}`)
         .join("\n");
       const msg =
-        `New order #${data.order_id}\n` +
+        `New order\n` +
         `Name: ${form.name}\nPhone: ${form.phone}\nAddress: ${form.address}\n` +
         (form.notes ? `Notes: ${form.notes}\n` : "") +
         `\n${lines}\n\nSubtotal: ${money(data.subtotal)}\n` +
@@ -173,9 +174,13 @@ const photos = selected ? [selected.image_url, ...(selected.extra_images || [])]
         <div className="logo">
           Bubble <span>Botanica</span>
         </div>
-        <button className="bagbtn" onClick={() => setBagOpen(true)}>
-          Bag ({count})
-        </button>
+       <button className="bagbtn" onClick={() => setBagOpen(true)} aria-label="Open bag">
+  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5 8h14l-1 12H6L5 8z" />
+    <path d="M9 8V6.5a3 3 0 0 1 6 0V8" />
+  </svg>
+  <span className="bagcount">{count}</span>
+</button>
       </header>
 
       <section className="hero">
@@ -234,7 +239,7 @@ const photos = selected ? [selected.image_url, ...(selected.extra_images || [])]
         {shown.map((p) => {
           const secondPhoto = p.extra_images?.[0];
           return (
-            <div className="card" key={p.id} onClick={() => { setSelected(p); setPhotoIdx(0); setPicked([]); }}>
+            <div className="card" key={p.id} onClick={() => { setSelected(p); setPhotoIdx(0); setPicked([]); setQtyPick(1); }}>
               <div className={"imgwrap" + (secondPhoto ? " stacked" : "") + (p.in_stock ? "" : " soldout")}>
                 {secondPhoto && (
                   <img className="img-back" src={thumb(secondPhoto)} alt="" loading="lazy" />
@@ -342,17 +347,24 @@ const photos = selected ? [selected.image_url, ...(selected.extra_images || [])]
 
               <div className="bigprice"><Price p={selected} /></div>
 
-              <button
-                className="primary"
-                disabled={!selected.in_stock || (selected.options?.length > 0 && picked.length === 0)}
-                onClick={() => addToBag(selected)}
-              >
-                {!selected.in_stock
-                  ? "Sold out"
-                  : selected.options?.length > 0 && picked.length === 0
-                  ? "Choose an option"
-                  : "Add to Bag"}
-              </button>
+                            <div className="buyrow">
+                <div className="stepper">
+                  <button type="button" onClick={() => setQtyPick(Math.max(1, qtyPick - 1))}>−</button>
+                  <span>{qtyPick}</span>
+                  <button type="button" onClick={() => setQtyPick(Math.min(20, qtyPick + 1))}>+</button>
+                </div>
+                <button
+                  className="primary"
+                  disabled={!selected.in_stock || (selected.options?.length > 0 && picked.length === 0)}
+                  onClick={() => addToBag(selected)}
+                >
+                  {!selected.in_stock
+                    ? "Sold out"
+                    : selected.options?.length > 0 && picked.length === 0
+                    ? "Choose an option"
+                    : "Add to Bag"}
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -367,7 +379,7 @@ const photos = selected ? [selected.image_url, ...(selected.extra_images || [])]
 
             {done ? (
               <div className="notice">
-                <b>Order #{done.id} saved!</b>
+              <b>Order saved!</b>
                 <p>WhatsApp should open now so you can send the order. If it didn’t:</p>
                 <a className="primary link" href={done.link}>Open WhatsApp</a>
               </div>
@@ -375,25 +387,17 @@ const photos = selected ? [selected.image_url, ...(selected.extra_images || [])]
               <p className="msg">Your bag is empty.</p>
             ) : (
               <>
-                              {bag.map(({ key, product, option, qty }) => (
+                                     {bag.map(({ key, product, option, qty }) => (
                   <div className="line" key={key}>
                     <img src={thumb(product.image_url)} alt="" />
                     <div className="lineinfo">
                       <b>{product.name}</b>
                       {option && <span className="optname" dir="auto">{option}</span>}
-                      <span>{money(unit(product))}</span>
-                      <div className="qty">
-                        <button onClick={() => changeQty(key, -1)}>−</button>
-                        <span>{qty}</span>
-                        <button onClick={() => changeQty(key, 1)}>+</button>
-                        <button className="remove" onClick={() => changeQty(key, -qty)}>
-                          Remove
-                        </button>
-                      </div>
+                      <span>{qty} × {money(unit(product))}</span>
+                      <button className="remove" onClick={() => changeQty(key, -qty)}>Remove</button>
                     </div>
                   </div>
                 ))}
-
                                 <div className="areabox">
                   <b>Delivery area *</b>
                   <label className={"areaopt" + (area === "beirut" ? " on" : "")}>
