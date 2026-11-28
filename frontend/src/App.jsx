@@ -7,6 +7,17 @@ const unit = (p) => Number(p.sale_price ?? p.price);
 const thumb = (u) => (u && u.startsWith("/api/images/") ? `${API_URL}${u}?s=t` : u);
 const emptyForm = { name: "", phone: "", address: "", notes: "" };
 
+async function getJson(url, tries = 4) {
+  for (let i = 0; i < tries; i++) {
+    try {
+      const r = await fetch(url);
+      if (r.ok) return await r.json();
+    } catch {}
+    await new Promise((res) => setTimeout(res, 4000));
+  }
+  throw new Error("failed");
+}
+
 export default function App() {
   const [products, setProducts] = useState([]);
   const [settings, setSettings] = useState(null);
@@ -35,8 +46,8 @@ export default function App() {
   } catch {}
 
   Promise.all([
-    fetch("/api/products").then((r) => r.json()),
-    fetch("/api/settings").then((r) => r.json()),
+getJson("/api/products"),
+getJson("/api/settings"),
   ])
     .then(([p, s]) => {
       setProducts(p);
