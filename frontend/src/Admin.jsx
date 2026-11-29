@@ -104,7 +104,7 @@ function Login({ onDone }) {
   );
 }
 
-const blank = { name: "", description: "", price: "", sale_price: "", in_stock: true, is_visible: true, extra_images: [], options: [], categories: [] };
+const blank = { name: "", description: "", price: "", sale_price: "", in_stock: true, is_visible: true, extra_images: [], options: [], categories: [], components: "", benefits: "" };
 
 function Products() {
   const [list, setList] = useState([]);
@@ -122,7 +122,7 @@ function Products() {
     setFile(null);
     setExtraFiles([]);
     setMsg("");
-    setForm(p ? { ...p, sale_price: p.sale_price ?? "", description: p.description ?? "", extra_images: p.extra_images || [], options: p.options || [], categories: p.categories || [] } : { ...blank });
+        setForm(p ? { ...p, sale_price: p.sale_price ?? "", description: p.description ?? "", extra_images: p.extra_images || [], options: p.options || [], categories: p.categories || [], components: p.components ?? "", benefits: p.benefits ?? "" } : { ...blank });
   }
 
   async function save(e) {
@@ -131,7 +131,7 @@ function Products() {
     setBusy(true);
     try {
       const fd = new FormData();
-    ["name", "description", "price", "sale_price"].forEach((k) => fd.append(k, form[k] ?? ""));
+         ["name", "description", "price", "sale_price", "components", "benefits"].forEach((k) => fd.append(k, form[k] ?? ""));
 fd.append("categories", JSON.stringify(form.categories || []));
       fd.append("in_stock", String(form.in_stock));
       fd.append("is_visible", String(form.is_visible));
@@ -267,6 +267,10 @@ fd.append("categories", JSON.stringify(form.categories || []));
             <input type="number" step="0.01" min="0" value={form.sale_price} onChange={(e) => set("sale_price", e.target.value)} />
             <label>Description (optional)</label>
             <textarea value={form.description} onChange={(e) => set("description", e.target.value)} />
+            <label>Components- مكونات  (optional) – write in English or Arabic. Press Enter to start a new line.</label>
+            <textarea dir="auto" rows={5} value={form.components ?? ""} onChange={(e) => set("components", e.target.value)} />
+            <label>Benefits - فوائد  (optional) – press Enter to start a new line.</label>
+            <textarea dir="auto" rows={5} value={form.benefits ?? ""} onChange={(e) => set("benefits", e.target.value)} />
               <label>Options (optional) – one per line. Customers tick what they want.</label>
 <textarea
   dir="auto"
@@ -314,7 +318,7 @@ function Orders() {
           <div>{o.address}</div>
           {o.notes && <div><i>Notes: {o.notes}</i></div>}
           <ul>{o.items.map((i, k) => <li key={k}>{i.name} × {i.quantity} – {money(i.unit_price * i.quantity)}</li>)}</ul>
-          <div>Delivery {money(o.delivery_fee)} · <b>Total {money(o.total)}</b></div>
+                   <div>{o.payment_method === "wish" ? "Wish" : "Cash"} · Delivery {money(o.delivery_fee)} · <b>Total {money(o.total)}</b></div>
           <select value={o.status} onChange={(e) => status(o.id, e.target.value)}>
             <option value="pending">Pending</option>
             <option value="delivered">Delivered</option>
@@ -351,6 +355,9 @@ function Settings() {
       <input value={s.whatsapp_number} onChange={(e) => setS({ ...s, whatsapp_number: e.target.value })} />
             <label>Instagram page link (used in the welcome pop-up; leave empty to hide the pop-up)</label>
       <input value={s.instagram_url ?? ""} onChange={(e) => setS({ ...s, instagram_url: e.target.value })} placeholder="https://instagram.com/yourpage" />
+            <label className="chk"><span>Accept payment by Wish</span><input type="checkbox" checked={!!s.wish_enabled} onChange={(e) => setS({ ...s, wish_enabled: e.target.checked })} /></label>
+      <label>Wish number (customers will see it and send the payment to it)</label>
+      <input value={s.wish_number ?? ""} onChange={(e) => setS({ ...s, wish_number: e.target.value })} placeholder="e.g. 03 123 456" />
       <label>Sale banner text (shown at the top of the store)</label>
       <input value={s.sale_banner_text ?? ""} onChange={(e) => setS({ ...s, sale_banner_text: e.target.value })} placeholder="e.g. November Sale – $7 on everything" />
       <label className="chk"><span>Show the banner</span><input type="checkbox" checked={!!s.sale_banner_active} onChange={(e) => setS({ ...s, sale_banner_active: e.target.checked })} /></label>

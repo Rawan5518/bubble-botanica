@@ -19,7 +19,7 @@ app.get("/api/settings", async (req, res) => {
   try {
     const row = await cached("settings", 60000, async () => {
       const { rows } = await pool.query(
-       "select delivery_fee, delivery_fee_beirut, whatsapp_number, sale_banner_text, sale_banner_active, banners, instagram_url from settings where id = 1"
+      "select delivery_fee, delivery_fee_beirut, whatsapp_number, sale_banner_text, sale_banner_active, banners, instagram_url, wish_enabled, case when wish_enabled then wish_number end as wish_number from settings where id = 1"
       );
       return rows[0];
     });
@@ -45,7 +45,7 @@ app.get("/api/products", async (req, res) => {
   try {
     const list = await cached("products", 60000, async () => {
       const { rows } = await pool.query(
-      `select id, name, description, price, sale_price, image_url, extra_images, options, categories, in_stock
+          `select id, name, description, price, sale_price, image_url, extra_images, options, categories, components, benefits, in_stock
          from products
          where is_visible = true
          order by sort_order asc, created_at asc`
@@ -80,7 +80,8 @@ app.get("/api/images/:id", async (req, res) => {
 });
 
 app.post("/api/orders", async (req, res) => {
-  const { customer_name, phone, address, notes, items, area } = req.body;
+   const { customer_name, phone, address, notes, items, area, payment } = req.body;
+  const method = payment === "wish" ? "wish" : "cod";
   if (!["beirut", "other"].includes(area)) {
     return res.status(400).json({ error: "Please choose your delivery area" });
   }
@@ -122,16 +123,17 @@ app.post("/api/orders", async (req, res) => {
       lines.push({ product_id: p.id, name: opt ? `${p.name} – ${opt}` : p.name, unitPrice, qty });
     }
 
-        const { rows: s } = await client.query(
-      "select delivery_fee, delivery_fee_beirut from settings where id = 1"
+          const { rows: s } = await client.query(
+      "select delivery_fee, delivery_fee_beirut, wish_enabled from settings where id = 1"
     );
+    if (method === "wish" && !s[0].wish_enabled) throw new Error("Wish payment is not available");
     const deliveryFee = Number(area === "beirut" ? s[0].delivery_fee_beirut : s[0].delivery_fee);
     const total = subtotal + deliveryFee;
 
     const { rows: o } = await client.query(
-      `insert into orders (customer_name, phone, address, notes, subtotal, delivery_fee, total, delivery_area)
-       values ($1, $2, $3, $4, $5, $6, $7, $8) returning id`,
-      [customer_name.trim(), phone.trim(), address.trim(), notes?.trim() || null, subtotal, deliveryFee, total, area]
+      `insert into orders (customer_name, phone, address, notes, subtotal, delivery_fee, total, delivery_area, payment_method)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9) returning id`,
+      [customer_name.trim(), phone.trim(), address.trim(), notes?.trim() || null, subtotal, deliveryFee, total, area, method]
     );
     const orderId = o[0].id;
 

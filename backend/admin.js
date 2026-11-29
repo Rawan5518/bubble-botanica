@@ -141,7 +141,10 @@ module.exports = function (pool, onChange = () => {}) {
       return [];
     }
   }
-
+  const nl = (v, max) => {
+    const s = String(v ?? "").replace(/\r\n?/g, "\n").trim();
+    return s ? s.slice(0, max) : null;
+  };
   function parseProduct(b) {
     if (!b.name || !b.name.trim()) throw new Error("Name is required");
     const price = Number(b.price);
@@ -163,6 +166,8 @@ module.exports = function (pool, onChange = () => {}) {
       sort_order: Number.parseInt(b.sort_order) || 0,
             options: parseOptions(b.options),
                        categories: parseCategories(b.categories),
+                             components: nl(b.components, 4000),
+                             benefits: nl(b.benefits, 4000),
     };
   }
 
@@ -210,10 +215,10 @@ module.exports = function (pool, onChange = () => {}) {
           uploaded.push(u);
           extra.push(u);
         }
-                  const { rows } = await pool.query(
-          `insert into products (name, description, price, sale_price, image_url, extra_images, in_stock, is_visible, sort_order, options, categories)
-           values ($1,$2,$3,$4,$5,$6,$7,$8,(select coalesce(max(sort_order), -1) + 1 from products),$9,$10) returning *`,
-          [p.name, p.description, p.price, p.sale_price, imageUrl, extra, p.in_stock, p.is_visible, p.options, p.categories]
+                         const { rows } = await pool.query(
+          `insert into products (name, description, price, sale_price, image_url, extra_images, in_stock, is_visible, sort_order, options, categories, components, benefits)
+           values ($1,$2,$3,$4,$5,$6,$7,$8,(select coalesce(max(sort_order), -1) + 1 from products),$9,$10,$11,$12) returning *`,
+          [p.name, p.description, p.price, p.sale_price, imageUrl, extra, p.in_stock, p.is_visible, p.options, p.categories, p.components, p.benefits]
         );
         res.json(rows[0]);
       } catch (e) {
@@ -254,11 +259,12 @@ module.exports = function (pool, onChange = () => {}) {
           uploaded.push(u);
           extra.push(u);
         }        
-        const { rows } = await pool.query(
+                const { rows } = await pool.query(
           `update products set name=$1, description=$2, price=$3, sale_price=$4,
-             image_url=$5, extra_images=$6, in_stock=$7, is_visible=$8, options=$9, categories=$10
-           where id=$11 returning *`,
-          [p.name, p.description, p.price, p.sale_price, imageUrl, extra, p.in_stock, p.is_visible, p.options, p.categories, req.params.id]
+             image_url=$5, extra_images=$6, in_stock=$7, is_visible=$8, options=$9, categories=$10,
+             components=$11, benefits=$12
+           where id=$13 returning *`,
+          [p.name, p.description, p.price, p.sale_price, imageUrl, extra, p.in_stock, p.is_visible, p.options, p.categories, p.components, p.benefits, req.params.id]
         );
         if (newMain) await removeImage(oldMain);
         for (const u of oldExtra) if (!keep.includes(u)) await removeImage(u);
@@ -375,13 +381,17 @@ module.exports = function (pool, onChange = () => {}) {
       } else {
         ig = null;
       }
+            const wishOn = req.body.wish_enabled === true;
+      const wishNum = String(req.body.wish_number || "").replace(/[^\d+ ]/g, "").trim().slice(0, 20) || null;
+      if (wishOn && !wishNum) throw new Error("Enter your Wish number, or turn Wish off");
       const banner = (req.body.sale_banner_text || "").trim() || null;
       const active = req.body.sale_banner_active === true && !!banner;
-      const { rows } = await pool.query(
+            const { rows } = await pool.query(
         `update settings set delivery_fee=$1, delivery_fee_beirut=$2, whatsapp_number=$3,
-           sale_banner_text=$4, sale_banner_active=$5, instagram_url=$6
+           sale_banner_text=$4, sale_banner_active=$5, instagram_url=$6,
+           wish_enabled=$7, wish_number=$8
          where id = 1 returning *`,
-        [fee, feeB, wa, banner, active, ig]
+        [fee, feeB, wa, banner, active, ig, wishOn, wishNum]
       );
       res.json(rows[0]);
     })
