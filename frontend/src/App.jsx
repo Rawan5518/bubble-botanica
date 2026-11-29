@@ -361,18 +361,20 @@ const photos = selected ? [selected.image_url, ...(selected.extra_images || [])]
       )}
 
       {!loading && showCats && shown.length > 0 && <h2 className="favs">Our favourites</h2>}
-    <main className="grid">
+          <main className="grid">
         {shown.map((p) => {
           const secondPhoto = p.extra_images?.[0];
           return (
-            <div className="card" key={p.id} onClick={() => openQuick(p)}>
-              <div className="card" onPointerEnter={() => warm(p)} onTouchStart={() => warm(p)} key={p.id} >
-                  <div className={"imgwrap" + (secondPhoto ? " stacked" : "") + (p.in_stock ? "" : " soldout")}></div>
-            
-                {secondPhoto && (
-                  <img className="img-back" src={thumb(secondPhoto)} alt="" loading="lazy" />
-                )}
-                <img className="img-front" src={thumb(p.image_url)} alt={p.name} loading="lazy" />
+            <div
+              className="card"
+              key={p.id}
+              onPointerEnter={() => warm(p)}
+              onTouchStart={() => warm(p)}
+              onClick={() => openQuick(p)}
+            >
+              <div className={"cph" + (secondPhoto ? " has2" : "") + (p.in_stock ? "" : " out")}>
+                <img className="cph-main" src={thumb(p.image_url)} alt={p.name} loading="lazy" />
+                {secondPhoto && <img className="cph-alt" src={thumb(secondPhoto)} alt="" loading="lazy" />}
                 {!p.in_stock && <span className="badge">Sold out</span>}
               </div>
               <div className="info">
