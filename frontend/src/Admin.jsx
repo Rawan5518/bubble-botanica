@@ -58,13 +58,14 @@ export default function Admin() {
         <button onClick={logout}>Log out</button>
       </div>
       <div className="tabs">
-        {["products", "orders", "settings"].map((t) => (
+       {["products", "categories", "orders", "settings"].map((t) => (
           <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
             {t[0].toUpperCase() + t.slice(1)}
           </button>
         ))}
       </div>
       {tab === "products" && <Products />}
+      {tab === "categories" && <Categories />}
       {tab === "orders" && <Orders />}
             {tab === "settings" && (
         <>
@@ -439,6 +440,82 @@ function Banners() {
       <button type="button" className="pri" onClick={save} disabled={busy}>
         {busy ? "Saving…" : "Save slider photos"}
       </button>
+    </div>
+  );
+}
+function Categories() {
+  const [products, setProducts] = useState(null);
+  const [editing, setEditing] = useState("");
+  const [name, setName] = useState("");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const load = () => api("/products").then(setProducts).catch((e) => setMsg(e.message));
+  useEffect(() => { load(); }, []);
+
+  if (!products) return <p>{msg || "Loading…"}</p>;
+
+  const counts = new Map();
+  products.forEach((p) => (p.categories || []).forEach((c) => counts.set(c, (counts.get(c) || 0) + 1)));
+  const cats = [...counts.keys()];
+
+  async function rename(from) {
+    const to = name.trim();
+    if (!to || to === from) { setEditing(""); return; }
+    if (counts.has(to) && !window.confirm(`"${to}" already exists. Merge "${from}" into it?`)) return;
+    setBusy(true);
+    setMsg("");
+    try {
+      await api("/categories/rename", json("PUT", { from, to }));
+      setEditing("");
+      await load();
+      setMsg("Saved ✓");
+    } catch (x) {
+      setMsg(x.message);
+    }
+    setBusy(false);
+  }
+
+  async function remove(c) {
+    if (!window.confirm(`Delete the category "${c}"? Its ${counts.get(c)} product(s) stay in the store, only the category is removed.`)) return;
+    setBusy(true);
+    setMsg("");
+    try {
+      await api("/categories/delete", json("POST", { name: c }));
+      await load();
+      setMsg("Saved ✓");
+    } catch (x) {
+      setMsg(x.message);
+    }
+    setBusy(false);
+  }
+
+  return (
+    <div className="catmgr">
+      <p><small>Rename or delete a category here. To add a new category, open a product with Edit and type it there.</small></p>
+      {msg && <p className={msg.startsWith("Saved") ? "ok" : "err"}>{msg}</p>}
+      {!cats.length && <p>No categories yet.</p>}
+      {cats.map((c) => (
+        <div className="catrow" key={c}>
+          {editing === c ? (
+            <>
+              <input dir="auto" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+              <button className="pri" disabled={busy} onClick={() => rename(c)}>Save</button>
+              <button onClick={() => setEditing("")}>Cancel</button>
+            </>
+          ) : (
+            <>
+              <div className="grow">
+                <b dir="auto">{c}</b>
+                <br />
+                <small>{counts.get(c)} product(s)</small>
+              </div>
+              <button disabled={busy} onClick={() => { setEditing(c); setName(c); setMsg(""); }}>Rename</button>
+              <button className="del" disabled={busy} onClick={() => remove(c)}>Delete</button>
+            </>
+          )}
+        </div>
+      ))}
     </div>
   );
 }

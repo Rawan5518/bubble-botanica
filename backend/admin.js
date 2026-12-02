@@ -306,6 +306,42 @@ module.exports = function (pool, onChange = () => {}) {
       res.json({ ok: true });
     })
   );
+    // ---------- CATEGORIES (rename or delete in every product) ----------
+  router.put(
+    "/categories/rename",
+    h(async (req, res) => {
+      const from = String(req.body.from || "").trim();
+      const to = String(req.body.to || "").trim().slice(0, 40);
+      if (!from || !to) throw new Error("Enter a category name");
+      const r = await pool.query(
+        `update products p
+         set categories = coalesce((
+           select array_agg(n order by first_pos)
+           from (
+             select case when c = $1 then $2 else c end as n, min(pos) as first_pos
+             from unnest(p.categories) with ordinality as t(c, pos)
+             group by 1
+           ) s
+         ), '{}')
+         where $1 = any(p.categories)`,
+        [from, to]
+      );
+      res.json({ ok: true, changed: r.rowCount });
+    })
+  );
+
+  router.post(
+    "/categories/delete",
+    h(async (req, res) => {
+      const name = String(req.body.name || "").trim();
+      if (!name) throw new Error("Choose a category");
+      const r = await pool.query(
+        "update products set categories = array_remove(categories, $1) where $1 = any(categories)",
+        [name]
+      );
+      res.json({ ok: true, changed: r.rowCount });
+    })
+  );
   // ---------- ORDERS ----------
   router.get(
     "/orders",
